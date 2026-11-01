@@ -14,6 +14,7 @@ import Devices from '../routes/devices';
 import Settings from '../routes/settings';
 import Wallet from '../routes/wallet';
 import AddressPlan from '../routes/address-plan';
+import Maintenance from '../routes/maintenance';
 
 
 function IconDashboard() {
@@ -115,6 +116,7 @@ const NAV_ITEMS: NavItem[] = [
   { route: 'settings', label: 'Settings', icon: IconSettings },
   { route: 'wallet', label: 'Wallet', icon: IconWallet },
   { route: 'address-plan', label: 'Address Plan', icon: IconAddressPlan },
+  { route: 'maintenance', label: 'Maintain', icon: IconSettings },
 ];
 
 function RouteContent({ route }: { route: Route }) {
@@ -133,6 +135,8 @@ function RouteContent({ route }: { route: Route }) {
       return <Wallet />;
     case 'address-plan':
       return <AddressPlan />;
+    case 'maintenance':
+      return <Maintenance />;
     default:
       return <Dashboard />;
   }
