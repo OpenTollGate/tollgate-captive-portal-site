@@ -44,6 +44,23 @@
     border-radius: var(--border-radius-large);
     box-shadow: 0 0 5rem 1rem rgba(0,0,0,0.05);
   }
+
+  // Safety notice above the purchase surface. Styled with currentColor only, so
+  // it follows whatever palette the portal is wearing and introduces no new
+  // colour tokens.
+  &-trust-notice {
+    padding: .75rem 1rem;
+    border: 1px solid currentColor;
+    border-radius: var(--border-radius-large);
+    margin-bottom: 1rem;
+    font-size: .875rem;
+    line-height: 1.4;
+    opacity: .9;
+
+    p {
+      margin: 0;
+    }
+  }
   
   &-tabs {
     display: flex;

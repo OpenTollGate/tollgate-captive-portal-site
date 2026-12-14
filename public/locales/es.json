@@ -171,5 +171,6 @@
   "LN008_message": "La mint seleccionada está ocupada ahora mismo. Reintenta en unos segundos.",
   "LN009_label": "Límite de solicitudes alcanzado",
   "LN009_message": "Este TollGate está ocupado ahora mismo. Reintenta en unos segundos.",
-  "operator_identity": "Operado por un c08r4d0r — un seudónimo compartido por los operadores de TollGate. De «cobrador», español y portugués para «cobrador de peajes»."
+  "operator_identity": "Operado por un c08r4d0r — un seudónimo compartido por los operadores de TollGate. De «cobrador», español y portugués para «cobrador de peajes».",
+  "untrusted_network_notice": "No confíes en el Wi-Fi de un desconocido. Esta red no es tuya y puede no ser segura: usa tu propia VPN para cualquier cosa privada."
 }
