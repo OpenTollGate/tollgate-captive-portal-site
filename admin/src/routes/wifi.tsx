@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'preact/hooks';
 import { ubusCall } from '../lib/ubus';
+import VenueConsent from '../components/venue-consent';
 import { navigate } from '../lib/router';
 import { isPrivateRadioIface } from '../lib/private-radio';
 import { refusalInApplied } from '../lib/module-reply';
@@ -447,6 +448,8 @@ export default function Wifi() {
           </button>
         </div>
       </div>
+
+      <VenueConsent />
     </div>
   );
 }

@@ -5,6 +5,19 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- **`upstream_discover` rpcd method.** Exposes the module's suggestion-only map
+  lookup to the admin board. Returns declared-venue matches, or the reason
+  discovery is disabled; it joins nothing and carries no credential.
+- **Venue consent panel on the Wi-Fi page.** Lists the map's suggestions for
+  networks the manifest already declares, approves one with a single button, and
+  offers auto-approval for venues that publish a valid consent record — with the
+  bound stated in the UI: a network with no record is still never approved.
+  A second button publishes this router's own guest network; the method defaults
+  to the guest SSID and still refuses the management network.
+- **Untrusted-network notice on the guest portal.** The portal now tells
+  customers plainly that a stranger's Wi-Fi is not theirs and may not be safe,
+  and to use their own VPN for anything private (`untrusted_network_notice`,
+  shipped in all 14 locales). The gateway does not vouch for the uplink.
 - **Peering page.** The admin board now has a dedicated Peering route where
   Cobradors can discover nearby TollGate peers, see advertised reseller/mint
   metadata, peer with an open gateway, watch the live peer session and SAT

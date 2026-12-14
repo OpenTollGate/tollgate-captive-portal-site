@@ -106,6 +106,8 @@ case "$1" in
       "health":{},
       "ui_links":{},
       "upstream_scan":{},
+      "upstream_discover":{},
+      "upstream_publish":{"ssid":"string"},
       "upstream_connect":{"ssid":"string","passphrase":"string"},
       "upstream_list":{},
       "upstream_remove":{"ssid":"string"},
@@ -293,7 +295,7 @@ case "$1" in
           json_dump
           exit 0
         fi
-        echo "$JSON" | tollgate --json config save 2>/dev/null
+        tollgate --json config save "$JSON" 2>/dev/null
         ;;
       config_save_identities)
         INPUT=$(cat)
@@ -305,7 +307,7 @@ case "$1" in
           json_dump
           exit 0
         fi
-        echo "$JSON" | tollgate --json config save-identities 2>/dev/null
+        tollgate --json config save-identities "$JSON" 2>/dev/null
         ;;
       wallet_balance)
         tollgate --json wallet balance 2>/dev/null
@@ -345,6 +347,21 @@ case "$1" in
         ;;
       upstream_scan)
         tollgate --json upstream scan 2>/dev/null
+        ;;
+      upstream_publish)
+        INPUT=$(cat)
+        SSID=$(echo "$INPUT" | jsonfilter -e '@.ssid' 2>/dev/null)
+        if [ -n "$SSID" ]; then
+          tollgate --json upstream publish "$SSID" 2>/dev/null
+        else
+          tollgate --json upstream publish 2>/dev/null
+        fi
+        ;;
+      upstream_discover)
+        # Suggestion-only map lookup. Returns declared-venue matches (or the
+        # reason discovery is disabled); never joins anything and never
+        # returns a credential.
+        tollgate --json upstream discover 2>/dev/null
         ;;
       upstream_connect)
         INPUT=$(cat)

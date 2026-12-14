@@ -160,5 +160,6 @@
   "gateway.current": "البوابة الحالية",
   "gateway.unavailable": "خيار البوابة غير متاح على جهاز التوجيه هذا.",
   "gateway.choice_locked": "مؤمن بواسطة هذا جهاز التوجيه",
-  "gateway.use_for_next_session": "استخدم للدورة القادمة"
+  "gateway.use_for_next_session": "استخدم للدورة القادمة",
+  "untrusted_network_notice": "لا تثق بشبكة Wi-Fi لشخص غريب. هذه الشبكة ليست شبكتك وقد لا تكون آمنة — استخدم VPN الخاص بك لكل ما هو خاص."
 }
