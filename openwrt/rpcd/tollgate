@@ -295,7 +295,7 @@ case "$1" in
           json_dump
           exit 0
         fi
-        echo "$JSON" | tollgate --json config save 2>/dev/null
+        tollgate --json config save "$JSON" 2>/dev/null
         ;;
       config_save_identities)
         INPUT=$(cat)
@@ -307,7 +307,7 @@ case "$1" in
           json_dump
           exit 0
         fi
-        echo "$JSON" | tollgate --json config save-identities 2>/dev/null
+        tollgate --json config save-identities "$JSON" 2>/dev/null
         ;;
       wallet_balance)
         tollgate --json wallet balance 2>/dev/null
