@@ -115,6 +115,24 @@ export default function VenueConsent({ call = ubusCall }: VenueConsentProps) {
     [call, loadConfig],
   );
 
+  // Publishing is about the operator's own guest network: open by design, so
+  // no credential is involved. The method defaults to the router's guest SSID
+  // when called without one.
+  const publishOwn = useCallback(async () => {
+    setBusy('publish');
+    setMessage(null);
+    try {
+      const res = await call('tollgate', 'upstream_publish', {});
+      if (!res?.success) {
+        setMessage({ text: res?.error || 'the module refused to publish', isError: true });
+        return;
+      }
+      setMessage({ text: 'Published this router\'s guest network', isError: false });
+    } finally {
+      setBusy(null);
+    }
+  }, [call]);
+
   const toggleAuto = useCallback(
     async (next: boolean) => {
       setBusy('auto');
@@ -230,14 +248,27 @@ export default function VenueConsent({ call = ubusCall }: VenueConsentProps) {
         : null,
 
       h(
-        'button',
-        {
-          className: 'btn btn-sm',
-          style: { alignSelf: 'flex-start' },
-          onClick: discover,
-          disabled: loading,
-        },
-        'Refresh',
+        'div',
+        { className: 'flex items-center gap-sm' },
+        h(
+          'button',
+          {
+            className: 'btn btn-sm',
+            onClick: discover,
+            disabled: loading,
+          },
+          'Refresh',
+        ),
+        h(
+          'button',
+          {
+            className: 'btn btn-primary btn-sm',
+            'data-testid': 'venue-consent-publish',
+            onClick: publishOwn,
+            disabled: busy === 'publish',
+          },
+          busy === 'publish' ? 'Publishing…' : 'Publish my guest network',
+        ),
       ),
     ),
   );

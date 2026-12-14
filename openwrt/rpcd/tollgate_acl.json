@@ -29,6 +29,7 @@
           "sessions",
           "upstream_scan",
           "upstream_discover",
+          "upstream_publish",
           "upstream_list",
           "upstream_known",
           "upstream_status"

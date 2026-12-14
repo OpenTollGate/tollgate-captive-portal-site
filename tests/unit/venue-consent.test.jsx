@@ -186,3 +186,48 @@ describe('VenueConsent', () => {
     expect(msg?.textContent).toContain('validation failed');
   });
 });
+
+
+describe('VenueConsent publishing', () => {
+  it('publishes the guest network and reports it', async () => {
+    const writes = [];
+    const call = vi.fn(async (_s, method, args) => {
+      if (method === 'config_get') return { data: { config: { upstream_wifi: {} } } };
+      if (method === 'upstream_discover') return { success: true, data: [] };
+      if (method === 'upstream_publish') {
+        writes.push(args);
+        return { success: true, message: 'Published' };
+      }
+      return { success: true };
+    });
+
+    const host = mount(call);
+    await flush();
+    host.querySelector('[data-testid="venue-consent-publish"]').click();
+    await flush();
+
+    expect(writes).toEqual([{}]);
+    expect(host.querySelector('[data-testid="venue-consent-message"]')?.textContent)
+      .toContain('guest network');
+  });
+
+  it('shows a refusal instead of claiming success', async () => {
+    const call = vi.fn(async (_s, method) => {
+      if (method === 'config_get') return { data: { config: { upstream_wifi: {} } } };
+      if (method === 'upstream_discover') return { success: true, data: [] };
+      if (method === 'upstream_publish') {
+        return { success: false, error: 'refusing to publish the management network' };
+      }
+      return { success: true };
+    });
+
+    const host = mount(call);
+    await flush();
+    host.querySelector('[data-testid="venue-consent-publish"]').click();
+    await flush();
+
+    const msg = host.querySelector('[data-testid="venue-consent-message"]');
+    expect(msg?.className).toContain('error-text');
+    expect(msg?.textContent).toContain('management');
+  });
+});

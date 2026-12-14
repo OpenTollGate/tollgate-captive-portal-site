@@ -12,6 +12,8 @@ All notable changes to this project are documented here.
   networks the manifest already declares, approves one with a single button, and
   offers auto-approval for venues that publish a valid consent record — with the
   bound stated in the UI: a network with no record is still never approved.
+  A second button publishes this router's own guest network; the method defaults
+  to the guest SSID and still refuses the management network.
 - **Untrusted-network notice on the guest portal.** The portal now tells
   customers plainly that a stranger's Wi-Fi is not theirs and may not be safe,
   and to use their own VPN for anything private (`untrusted_network_notice`,
