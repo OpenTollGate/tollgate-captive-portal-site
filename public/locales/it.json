@@ -160,5 +160,6 @@
   "gateway.current": "Portale attuale",
   "gateway.unavailable": "La scelta del gateway non è disponibile su questo router.",
   "gateway.choice_locked": "Bloccato da questo router",
-  "gateway.use_for_next_session": "Utilizzare per la sessione successiva"
+  "gateway.use_for_next_session": "Utilizzare per la sessione successiva",
+  "untrusted_network_notice": "Non fidarti del Wi-Fi di uno sconosciuto. Questa rete non è tua e potrebbe non essere sicura: usa la tua VPN per tutto ciò che è privato."
 }

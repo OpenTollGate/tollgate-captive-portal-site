@@ -161,5 +161,6 @@
   "gateway.current": "Current gateway",
   "gateway.unavailable": "Gateway choice is not available on this router.",
   "gateway.choice_locked": "Locked by this router",
-  "gateway.use_for_next_session": "Use for next session"
+  "gateway.use_for_next_session": "Use for next session",
+  "untrusted_network_notice": "Don't trust a stranger's Wi-Fi. This network isn't yours and may not be safe — use your own VPN for anything private."
 }

@@ -160,5 +160,6 @@
   "gateway.current": "Geçerli ağ geçidi",
   "gateway.unavailable": "Bu yönlendiricide ağ geçidi seçimi mevcut değil.",
   "gateway.choice_locked": "Bu yönlendirici tarafından kilitlendi",
-  "gateway.use_for_next_session": "Sonraki oturum için kullanın"
+  "gateway.use_for_next_session": "Sonraki oturum için kullanın",
+  "untrusted_network_notice": "Yabancı birinin Wi-Fi ağına güvenmeyin. Bu ağ sizin değil ve güvenli olmayabilir — özel her şey için kendi VPN'inizi kullanın."
 }

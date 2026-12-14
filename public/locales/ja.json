@@ -160,5 +160,6 @@
   "gateway.current": "現在のゲートウェイ",
   "gateway.unavailable": "このルーターではゲートウェイを選択できません。",
   "gateway.choice_locked": "このルーターによってロックされています",
-  "gateway.use_for_next_session": "次回のセッションに使用します"
+  "gateway.use_for_next_session": "次回のセッションに使用します",
+  "untrusted_network_notice": "見知らぬ人のWi-Fiを信用しないでください。このネットワークはあなたのものではなく、安全とは限りません。プライベートな通信にはご自身のVPNをご利用ください。"
 }

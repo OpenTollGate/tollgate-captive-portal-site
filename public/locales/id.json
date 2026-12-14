@@ -160,5 +160,6 @@
   "gateway.current": "Gerbang saat ini",
   "gateway.unavailable": "Pilihan gateway tidak tersedia di router ini.",
   "gateway.choice_locked": "Dikunci oleh router ini",
-  "gateway.use_for_next_session": "Gunakan untuk sesi berikutnya"
+  "gateway.use_for_next_session": "Gunakan untuk sesi berikutnya",
+  "untrusted_network_notice": "Jangan percaya Wi-Fi orang asing. Jaringan ini bukan milik Anda dan mungkin tidak aman — gunakan VPN Anda sendiri untuk apa pun yang bersifat pribadi."
 }

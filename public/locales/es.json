@@ -160,5 +160,6 @@
   "gateway.current": "Puerta de enlace actual",
   "gateway.unavailable": "La opción de puerta de enlace no está disponible en este enrutador.",
   "gateway.choice_locked": "Bloqueado por este enrutador",
-  "gateway.use_for_next_session": "Usar para la próxima sesión"
+  "gateway.use_for_next_session": "Usar para la próxima sesión",
+  "untrusted_network_notice": "No confíes en el Wi-Fi de un desconocido. Esta red no es tuya y puede no ser segura: usa tu propia VPN para cualquier cosa privada."
 }

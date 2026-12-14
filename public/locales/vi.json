@@ -160,5 +160,6 @@
   "gateway.current": "Cổng hiện tại",
   "gateway.unavailable": "Lựa chọn cổng không có sẵn trên bộ định tuyến này.",
   "gateway.choice_locked": "Bị khóa bởi bộ định tuyến này",
-  "gateway.use_for_next_session": "Sử dụng cho phiên tiếp theo"
+  "gateway.use_for_next_session": "Sử dụng cho phiên tiếp theo",
+  "untrusted_network_notice": "Đừng tin Wi-Fi của người lạ. Mạng này không phải của bạn và có thể không an toàn — hãy dùng VPN riêng của bạn cho mọi việc riêng tư."
 }

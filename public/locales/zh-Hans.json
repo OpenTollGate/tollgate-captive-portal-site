@@ -160,5 +160,6 @@
   "gateway.current": "当前网关",
   "gateway.unavailable": "网关选择在此路由器上不可用。",
   "gateway.choice_locked": "被该路由器锁定",
-  "gateway.use_for_next_session": "用于下一次会话"
+  "gateway.use_for_next_session": "用于下一次会话",
+  "untrusted_network_notice": "不要信任陌生人的 Wi-Fi。这个网络不属于你，也可能不安全——涉及隐私时请使用你自己的 VPN。"
 }

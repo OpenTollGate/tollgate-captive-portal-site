@@ -160,5 +160,6 @@
   "gateway.current": "Passerelle actuelle",
   "gateway.unavailable": "Le choix de la passerelle n'est pas disponible sur ce routeur.",
   "gateway.choice_locked": "Verrouillé par ce routeur",
-  "gateway.use_for_next_session": "A utiliser pour la prochaine session"
+  "gateway.use_for_next_session": "A utiliser pour la prochaine session",
+  "untrusted_network_notice": "Ne faites pas confiance au Wi-Fi d'un inconnu. Ce réseau n'est pas le vôtre et peut ne pas être sûr — utilisez votre propre VPN pour tout ce qui est privé."
 }

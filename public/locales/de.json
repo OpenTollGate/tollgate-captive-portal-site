@@ -160,5 +160,6 @@
   "gateway.current": "Aktuelles Gateway",
   "gateway.unavailable": "Die Gateway-Auswahl ist auf diesem Router nicht verfügbar.",
   "gateway.choice_locked": "Von diesem Router gesperrt",
-  "gateway.use_for_next_session": "Für die nächste Sitzung verwenden"
+  "gateway.use_for_next_session": "Für die nächste Sitzung verwenden",
+  "untrusted_network_notice": "Vertraue keinem fremden WLAN. Dieses Netz gehört dir nicht und ist vielleicht nicht sicher – nutze für alles Private dein eigenes VPN."
 }
