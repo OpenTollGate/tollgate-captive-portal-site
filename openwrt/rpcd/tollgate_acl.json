@@ -28,6 +28,7 @@
           "pricing",
           "sessions",
           "upstream_scan",
+          "upstream_discover",
           "upstream_list",
           "upstream_known",
           "upstream_status"

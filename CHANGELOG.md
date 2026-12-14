@@ -5,6 +5,9 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- **`upstream_discover` rpcd method.** Exposes the module's suggestion-only map
+  lookup to the admin board. Returns declared-venue matches, or the reason
+  discovery is disabled; it joins nothing and carries no credential.
 - **Untrusted-network notice on the guest portal.** The portal now tells
   customers plainly that a stranger's Wi-Fi is not theirs and may not be safe,
   and to use their own VPN for anything private (`untrusted_network_notice`,

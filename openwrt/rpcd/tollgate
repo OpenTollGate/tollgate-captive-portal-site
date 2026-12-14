@@ -106,6 +106,7 @@ case "$1" in
       "health":{},
       "ui_links":{},
       "upstream_scan":{},
+      "upstream_discover":{},
       "upstream_connect":{"ssid":"string","passphrase":"string"},
       "upstream_list":{},
       "upstream_remove":{"ssid":"string"},
@@ -345,6 +346,12 @@ case "$1" in
         ;;
       upstream_scan)
         tollgate --json upstream scan 2>/dev/null
+        ;;
+      upstream_discover)
+        # Suggestion-only map lookup. Returns declared-venue matches (or the
+        # reason discovery is disabled); never joins anything and never
+        # returns a credential.
+        tollgate --json upstream discover 2>/dev/null
         ;;
       upstream_connect)
         INPUT=$(cat)
