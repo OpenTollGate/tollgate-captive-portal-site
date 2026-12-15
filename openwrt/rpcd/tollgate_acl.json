@@ -30,7 +30,8 @@
           "upstream_scan",
           "upstream_list",
           "upstream_known",
-          "upstream_status"
+          "upstream_status",
+          "address_plan"
         ],
         "system": ["info", "board"],
         "network.interface": ["dump"],

@@ -257,6 +257,51 @@ const dhcpLeases = {
   },
 };
 
+const mockAddressPlanClear = {
+  clear: true,
+  entries: [
+    { label: 'Guest / LAN', role: 'guest', interface: 'lan', device: 'br-lan', address: '192.168.1.1/24', cidr: '192.168.1.0/24', detail: 'Router address 192.168.1.1', source: 'uci' },
+    { label: 'Management / private', role: 'management', interface: 'private', device: 'br-private', address: '192.168.97.1/24', cidr: '192.168.97.0/24', detail: 'Router address 192.168.97.1', source: 'uci' },
+    { label: 'Upstream / WAN', role: 'upstream', device: 'phy1-sta0', address: '10.249.238.92/24', cidr: '10.249.238.0/24', gateway: '10.249.238.174', detail: 'Runtime uplink phy1-sta0', source: 'runtime' },
+    { label: 'DHCP pool', role: 'dhcp', interface: 'lan', device: 'br-lan', range: '192.168.1.100 - 192.168.1.249', detail: 'start 100, limit 150, lease 12h', source: 'uci' },
+    { label: 'DHCP pool', role: 'dhcp', interface: 'private', device: 'br-private', range: '192.168.97.100 - 192.168.97.249', detail: 'start 100, limit 150, lease 12h', source: 'uci' },
+  ],
+  reservations: [
+    { kind: 'cidr', value: '192.168.2.0/24' },
+    { kind: 'gateway', value: '192.168.2.1' },
+  ],
+  conflicts: [],
+};
+
+const mockAddressPlanConflict = {
+  clear: false,
+  entries: [
+    { label: 'Guest / LAN', role: 'guest', interface: 'lan', device: 'br-lan', address: '192.168.1.1/24', cidr: '192.168.1.0/24', detail: 'Router address 192.168.1.1', source: 'uci' },
+    { label: 'Management / private', role: 'management', interface: 'private', device: 'br-private', address: '192.168.2.1/24', cidr: '192.168.2.0/24', detail: 'Router address 192.168.2.1', source: 'uci' },
+    { label: 'Upstream / WAN', role: 'upstream', device: 'phy1-sta0', address: '192.168.2.134/24', cidr: '192.168.2.0/24', gateway: '192.168.2.1', detail: 'Runtime uplink phy1-sta0', source: 'runtime' },
+  ],
+  reservations: [
+    { kind: 'cidr', value: '192.168.2.0/24' },
+    { kind: 'gateway', value: '192.168.2.1' },
+  ],
+  conflicts: [
+    {
+      code: 'management-upstream-overlap',
+      severity: 'error',
+      message: 'Management / private subnet 192.168.2.0/24 overlaps upstream network 192.168.2.0/24',
+      subjects: ['private', 'upstream:phy1-sta0'],
+      remediation: 'Choose a subnet outside the upstream range (pin management with: tollgate network private set-address <a.b.c.1/24>)',
+    },
+    {
+      code: 'reserved-gateway-overlap',
+      severity: 'error',
+      message: 'Management / private subnet 192.168.2.0/24 contains reserved gateway 192.168.2.1',
+      subjects: ['private', 'reserved:192.168.2.1'],
+      remediation: 'Choose a subnet that does not contain the reserved gateway, or update the reservation',
+    },
+  ],
+};
+
 const mockConfigSchema = {
   success: true,
   message: 'Configuration schema',
@@ -501,6 +546,16 @@ export function mockUbusCall(
     'tollgate.status': () => mockStatus,
     'tollgate.health': () => mockHealth,
     'tollgate.ui_links': () => mockUiLinks(),
+    'tollgate.address_plan': () => {
+      const conflict = typeof window !== 'undefined' && window.location
+        && new URLSearchParams(window.location.search).get('mockConflict') === '1';
+      const plan = conflict ? mockAddressPlanConflict : mockAddressPlanClear;
+      return {
+        success: true,
+        message: plan.clear ? 'Address plan is clear: no address conflicts detected' : 'Address plan has 2 address conflict(s)',
+        data: plan,
+      };
+    },
     'tollgate.upstream_scan': () => ({
       success: true,
       message: 'Found 3 network(s)',

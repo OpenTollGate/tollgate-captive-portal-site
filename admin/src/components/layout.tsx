@@ -13,6 +13,7 @@ import Peering from '../routes/peering';
 import Devices from '../routes/devices';
 import Settings from '../routes/settings';
 import Wallet from '../routes/wallet';
+import AddressPlan from '../routes/address-plan';
 
 
 function IconDashboard() {
@@ -77,6 +78,19 @@ function IconWallet() {
   );
 }
 
+function IconAddressPlan() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="6" rx="1" />
+      <rect x="3" y="14" width="18" height="6" rx="1" />
+      <circle cx="7" cy="7" r="1" fill="currentColor" />
+      <circle cx="7" cy="17" r="1" fill="currentColor" />
+      <line x1="11" y1="7" x2="18" y2="7" />
+      <line x1="11" y1="17" x2="18" y2="17" />
+    </svg>
+  );
+}
+
 function IconLogout() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -100,6 +114,7 @@ const NAV_ITEMS: NavItem[] = [
   { route: 'devices', label: 'Devices', icon: IconDevices },
   { route: 'settings', label: 'Settings', icon: IconSettings },
   { route: 'wallet', label: 'Wallet', icon: IconWallet },
+  { route: 'address-plan', label: 'Address Plan', icon: IconAddressPlan },
 ];
 
 function RouteContent({ route }: { route: Route }) {
@@ -116,6 +131,8 @@ function RouteContent({ route }: { route: Route }) {
       return <Settings />;
     case 'wallet':
       return <Wallet />;
+    case 'address-plan':
+      return <AddressPlan />;
     default:
       return <Dashboard />;
   }

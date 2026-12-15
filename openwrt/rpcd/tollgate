@@ -111,7 +111,8 @@ case "$1" in
       "upstream_remove":{"ssid":"string"},
       "upstream_known":{},
       "upstream_status":{},
-      "upstream_disconnect":{}
+      "upstream_disconnect":{},
+      "address_plan":{}
     }'
     ;;
   call)
@@ -374,6 +375,9 @@ case "$1" in
         ;;
       upstream_disconnect)
         tollgate --json upstream disconnect 2>/dev/null
+        ;;
+      address_plan)
+        tollgate --json network address-plan 2>/dev/null
         ;;
       upstream_remove)
         INPUT=$(cat)
