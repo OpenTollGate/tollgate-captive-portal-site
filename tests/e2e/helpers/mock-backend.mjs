@@ -27,6 +27,9 @@ export const validateToken = (token, mint, i18n) => {
   return { status: 1, value: { amount: 420, unit: 'sat', isValid: true, hasProofs: true, proofCount: 1 } };
 };
 export const submitToken = async () => ({ status: 1, label: 'ok', message: 'ok' });
+export const canSubmitAnyway = () => false;
+export const mintUrlFromToken = () => '';
+export const findMintOption = () => null;
 export const extractProofsFromToken = () => [];
 `;
 
