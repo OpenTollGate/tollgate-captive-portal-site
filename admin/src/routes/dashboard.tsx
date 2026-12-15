@@ -62,12 +62,12 @@ function CobradorWelcome() {
   return (
     <div className="card animate-in cobrador-welcome-card">
       <div className="card-header">
-        <div className="card-title">Welcome home, Cobrador!</div>
+        <div className="card-title">Welcome, c08r4d0r!</div>
         <div className="flex items-center gap-sm">
           <button
             type="button"
             className="cobrador-info"
-            aria-label="What is a Cobrador?"
+            aria-label="What is a c08r4d0r?"
             aria-expanded={open ? 'true' : 'false'}
             onClick={() => setOpen((v) => !v)}
           >i</button>
@@ -75,12 +75,11 @@ function CobradorWelcome() {
         </div>
       </div>
       <p className="cobrador-lead">
-        Cobrador Island is where TollGate operators meet, peer, and stack SATs.
+        Every TollGate operator is a c08r4d0r — a shared pseudonym, from cobrador, Spanish and Portuguese for “fee collector.”
       </p>
       {open && (
         <p className="cobrador-info-body">
-          Cobrador is Spanish for the person who collects the toll — the operator of a TollGate.
-          Find a fellow operator, peer with them, and stack SATs together.
+          c08r4d0r is a shared pseudonym for TollGate operators. It’s leetspeak for cobrador, Spanish and Portuguese for “fee collector.”
         </p>
       )}
     </div>

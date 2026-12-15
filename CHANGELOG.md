@@ -18,10 +18,12 @@ All notable changes to this project are documented here.
   `ssid_suffix` and `private_ssid_operator`, with a derived-name preview. The
   suffix is shared by the guest (`!<brand>-<suffix>`) and private
   (`Private-<operator>-<suffix>`) networks and persists across reinstalls.
-- **Cobrador identity.** The default TollGate theme stays subtle: a small
-  island/gate mark and a dismissible "Welcome, Cobrador!" card explain that
-  `c08r4d0r` is leetspeak for *cobrador*, the toll/fare collector. A full
-  Cobrador Island skin is opt-in via `VITE_THEME=cobrador-island` or
+- **Shared operator pseudonym.** The guest portal footer and admin board now
+  explain that every TollGate operator is a `c08r4d0r` — a shared pseudonym
+  from *cobrador*, Spanish and Portuguese for “fee collector.” The admin
+  Settings WiFi Names card keeps `private_ssid_operator` editable with a live
+  private-SSID preview and a reset-to-shared-default control. A full Cobrador
+  Island skin remains opt-in via `VITE_THEME=cobrador-island` or
   `VITE_BRAND=cobrador`.
 
 ### Security

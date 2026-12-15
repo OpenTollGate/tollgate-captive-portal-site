@@ -60,7 +60,7 @@ function deviceCodeFromHostname(hostname: string): string {
   return match ? match[1].toUpperCase() : '';
 }
 
-function SsidPreview({ hostname, suffix, operator }: { hostname: string; suffix: string; operator: string }) {
+function SsidPreview({ hostname, suffix, operator, onResetOperator, resetDisabled }: { hostname: string; suffix: string; operator: string; onResetOperator: () => void; resetDisabled: boolean }) {
   const code = deviceCodeFromHostname(hostname) || 'CODE';
   const effectiveSuffix = String(suffix || '').trim() || code;
   const effectiveOperator = String(operator || '').trim() || 'c08r4d0r';
@@ -75,10 +75,13 @@ function SsidPreview({ hostname, suffix, operator }: { hostname: string; suffix:
         <div><span className="text-muted">Guest:</span> <code>{guest}</code></div>
         <div><span className="text-muted">Private:</span> <code>{priv}</code></div>
         <p className="text-muted" style={{ margin: 0, fontSize: 'var(--font-size-xsmall)' }}>
-          The suffix is shared by both networks and stays stable across reinstalls.
-          Changing it disconnects current clients; the hostname and TLS identity do not change.
-          The private operator defaults to c08r4d0r — leetspeak for <em>cobrador</em>, Spanish for the person who collects the toll.
+          The suffix is shared by both networks and stays stable across reinstalls. Changing it disconnects current clients; the hostname and TLS identity do not change. The private operator defaults to c08r4d0r — a shared pseudonym for TollGate operators, from cobrador, Spanish and Portuguese for “fee collector.”
         </p>
+        <div className="flex items-center gap-sm">
+          <button type="button" className="btn btn-secondary btn-sm" data-testid="operator-reset" onClick={onResetOperator} disabled={resetDisabled}>
+            Use shared default (c08r4d0r)
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -318,6 +321,8 @@ export default function Settings() {
         hostname={currentHostname}
         suffix={configValues.ssid_suffix}
         operator={configValues.private_ssid_operator}
+        onResetOperator={() => handleSchemaChange('private_ssid_operator', 'c08r4d0r')}
+        resetDisabled={saving || String(configValues.private_ssid_operator || '').trim() === 'c08r4d0r'}
       />
 
       {groups.map((group, gi) => (
