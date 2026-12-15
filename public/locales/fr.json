@@ -170,5 +170,6 @@
   "LN008_label": "La mint est occupée",
   "LN008_message": "La mint sélectionnée est occupée pour le moment. Réessayez dans quelques secondes.",
   "LN009_label": "Limite de requêtes atteinte",
-  "LN009_message": "Ce TollGate est occupé pour le moment. Réessayez dans quelques secondes."
+  "LN009_message": "Ce TollGate est occupé pour le moment. Réessayez dans quelques secondes.",
+  "operator_identity": "Exploité par un c08r4d0r — un pseudonyme partagé par les opérateurs TollGate. De « cobrador », espagnol et portugais pour « percepteur de péage »."
 }

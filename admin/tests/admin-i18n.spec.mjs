@@ -26,10 +26,10 @@ test.describe('admin board: language picker', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the Cobrador welcome card is localized', async ({ page }) => {
+  test('the c08r4d0r welcome card is localized', async ({ page }) => {
     await page.goto(DASHBOARD);
-    await expect(page.getByText('Welcome home, Cobrador!')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText('Welcome, c08r4d0r!')).toBeVisible({ timeout: 30000 });
     await page.locator('.lang-switcher select').selectOption('de');
-    await expect(page.getByText('Willkommen zu Hause, Cobrador!')).toBeVisible();
+    await expect(page.getByText('Willkommen, c08r4d0r!')).toBeVisible();
   });
 });

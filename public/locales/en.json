@@ -170,5 +170,6 @@
   "gateway.current": "Current gateway",
   "gateway.unavailable": "Gateway choice is not available on this router.",
   "gateway.choice_locked": "Locked by this router",
-  "gateway.use_for_next_session": "Use for next session"
+  "gateway.use_for_next_session": "Use for next session",
+  "operator_identity": "Run by a c08r4d0r — a shared pseudonym for TollGate operators. From cobrador, Spanish and Portuguese for “fee collector.”"
 }

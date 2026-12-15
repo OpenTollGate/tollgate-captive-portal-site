@@ -173,8 +173,8 @@ export default function Layout() {
           <span
             className="cobrador-mark-wrap"
             role="img"
-            aria-label="What is a Cobrador?"
-            title="Cobrador is Spanish for the person who collects the toll — the operator of a TollGate. Find a fellow operator, peer with them, and stack SATs together."
+            aria-label="What is a c08r4d0r?"
+            title="c08r4d0r is a shared pseudonym for TollGate operators. It’s leetspeak for cobrador, Spanish and Portuguese for “fee collector.”"
           >
             <CobradorMark size={22} />
           </span>

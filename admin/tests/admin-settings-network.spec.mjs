@@ -405,6 +405,23 @@ test.describe('admin board: SSID names', () => {
 
     await page.locator('#field-private_ssid_operator').fill('Archipelago');
     await expect(page.getByText('Private-Archipelago-myplace')).toBeVisible();
+
+    // The operator token is editable, persisted through config_set, and can be
+    // reset to the shared default without clearing the stored token.
+    await page.getByRole('button', { name: 'Save All Changes' }).click();
+    await expect(page.locator('#schema-message')).toContainText('Set private_ssid_operator');
+    const calls = await configSetCalls(page);
+    expect(calls).toContainEqual({ key: 'private_ssid_operator', value_len: 'Archipelago'.length });
+
+    await page.getByTestId('operator-reset').click();
+    await expect(page.getByText('Private-c08r4d0r-myplace')).toBeVisible();
+    await expect(page.locator('#field-private_ssid_operator')).toHaveValue('c08r4d0r');
     expect(errors).toEqual([]);
+  });
+
+  test('the operator field explains the shared pseudonym', async ({ page }) => {
+    await page.goto(SETTINGS);
+    await expect(page.locator('#field-private_ssid_operator')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText(/All TollGate operators share c08r4d0r/)).toBeVisible();
   });
 });

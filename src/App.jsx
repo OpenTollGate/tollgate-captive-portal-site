@@ -446,8 +446,10 @@ const SessionExpired = ({ onBuyMoreTime }) => {
 
 // footer component below container
 export const Footer = () => {
+  const { t } = useTranslation();
   return <div className="tollgate-captive-portal-footer">
     <p><Trans i18nKey="powered_by" components={{ 1: <a href="https://tollgate.me/" target="_blank" rel="noreferrer"></a> }} /></p>
+    <p className="tollgate-captive-portal-operator">{t('operator_identity')}</p>
   </div>
 }
 
