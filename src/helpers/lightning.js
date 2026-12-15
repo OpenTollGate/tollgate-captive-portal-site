@@ -40,12 +40,42 @@ export const probeLightningCapability = async () => {
   }
 };
 
-const invoiceRequestError = (i18n, message) => ({
-  status: 0,
-  code: "LN003",
-  label: i18n("LN003_label"),
-  message: message || i18n("LN003_message"),
-});
+// Backend machine-readable refusal codes -> portal label/message keys. Keeping
+// these mapped means a classified backend refusal is no longer flattened into
+// the generic LN003 "failed to create invoice" state.
+const INVOICE_REQUEST_ERRORS = {
+  "mint-invoice-failed": { code: "LN005", label: "LN005_label", message: "LN005_message" },
+  "mint-rate-limited": { code: "LN006", label: "LN006_label", message: "LN006_message" },
+  "quote-table-full": { code: "LN007", label: "LN007_label", message: "LN007_message" },
+  "mint-busy-local": { code: "LN008", label: "LN008_label", message: "LN008_message" },
+  "quote-rate-limited": { code: "LN009", label: "LN009_label", message: "LN009_message" },
+};
+
+const invoiceRequestError = (i18n, payloadOrMessage) => {
+  const payload =
+    payloadOrMessage && typeof payloadOrMessage === "object" ? payloadOrMessage : {};
+  const rawMessage =
+    typeof payloadOrMessage === "string" ? payloadOrMessage : payload.error;
+  const mapped = INVOICE_REQUEST_ERRORS[payload.code];
+  if (mapped) {
+    return {
+      status: 0,
+      code: mapped.code,
+      backendCode: payload.code,
+      retryAfter: Number(payload.retry_after) || 0,
+      label: i18n(mapped.label),
+      message: rawMessage || i18n(mapped.message),
+    };
+  }
+  return {
+    status: 0,
+    code: "LN003",
+    backendCode: payload.code || "",
+    retryAfter: Number(payload.retry_after) || 0,
+    label: i18n("LN003_label"),
+    message: rawMessage || i18n("LN003_message"),
+  };
+};
 
 const invoiceStatusError = (i18n, message) => ({
   status: 0,
@@ -67,11 +97,18 @@ export const requestInvoice = async (amount, mintUrl, i18n, deviceInfo) => {
       body: JSON.stringify({ amount, mint_url: mintUrl }),
     });
 
-    const payload = await response.json();
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch {
+      // Non-JSON error page/proxy response: keep the generic LN003 fallback
+      // instead of throwing a parse error that hides the HTTP status.
+      payload = null;
+    }
 
-    if (!response.ok || !payload.status) {
+    if (!response.ok || !payload || !payload.status) {
       console.error("invoice request failed:", payload);
-      return invoiceRequestError(i18n, payload?.error);
+      return invoiceRequestError(i18n, payload);
     }
 
     return {
