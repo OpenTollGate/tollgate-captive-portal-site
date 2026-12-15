@@ -7,7 +7,8 @@ export type Route =
   | 'peering'
   | 'devices'
   | 'settings'
-  | 'wallet';
+  | 'wallet'
+  | 'address-plan';
 
 type Listener = () => void;
 
@@ -22,6 +23,7 @@ const routeMap: Record<string, Route> = {
   '/devices': 'devices',
   '/settings': 'settings',
   '/wallet': 'wallet',
+  '/address-plan': 'address-plan',
 };
 
 const reverseMap: Record<Route, string> = {
@@ -32,6 +34,7 @@ const reverseMap: Record<Route, string> = {
   devices: '/devices',
   settings: '/settings',
   wallet: '/wallet',
+  'address-plan': '/address-plan',
 };
 
 function parseHash(): Route {
