@@ -68,6 +68,23 @@ describe('requestInvoice structured backend errors', () => {
     expect(result.message).toMatch(/rate-limiting/);
   });
 
+  it('maps mint-closing to LN010 with closing guidance', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    stubFetch(makeResponse(502, {
+      status: 0,
+      code: 'mint-closing',
+      error: 'The selected mint is closing and cannot create invoices — please choose another mint.',
+    }));
+
+    const result = await requestInvoice(1, 'https://mint.example', i18n, null);
+
+    expect(result.status).toBe(0);
+    expect(result.code).toBe('LN010');
+    expect(result.backendCode).toBe('mint-closing');
+    expect(result.label).toBe(en.LN010_label);
+    expect(result.message).toContain('closing');
+  });
+
   it('maps quote-table-full to LN007 and keeps retry_after', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     stubFetch(makeResponse(429, {
