@@ -81,6 +81,8 @@ describe('en.json lightning error keys', () => {
       'LN008_message',
       'LN009_label',
       'LN009_message',
+      'LN010_label',
+      'LN010_message',
     ]);
   });
 });
