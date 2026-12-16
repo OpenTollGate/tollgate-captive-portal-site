@@ -171,5 +171,6 @@
   "LN008_message": "Mint yang dipilih sedang sibuk. Coba lagi dalam beberapa detik.",
   "LN009_label": "Batas permintaan tercapai",
   "LN009_message": "TollGate ini sedang sibuk. Coba lagi dalam beberapa detik.",
-  "operator_identity": "Dioperasikan oleh seorang c08r4d0r — pseudonim bersama untuk operator TollGate. Dari “cobrador”, bahasa Spanyol dan Portugis untuk “pemungut biaya”."
+  "operator_identity": "Dioperasikan oleh seorang c08r4d0r — pseudonim bersama untuk operator TollGate. Dari “cobrador”, bahasa Spanyol dan Portugis untuk “pemungut biaya”.",
+  "untrusted_network_notice": "Jangan percaya Wi-Fi orang asing. Jaringan ini bukan milik Anda dan mungkin tidak aman — gunakan VPN Anda sendiri untuk apa pun yang bersifat pribadi."
 }

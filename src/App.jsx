@@ -124,6 +124,8 @@ export const App = () => {
         <div className="tollgate-captive-portal-content">
           <div className="tollgate-captive-portal-content-container">
 
+            <TrustNotice />
+
             <div className="tollgate-captive-portal-tabs" aria-label={t('tab_aria_label')} data-hidden={!loading && !!error}>
               <Tab type="cashu" method={method} setMethod={setMethod} />
               <Tab type="lightning" method={method} setMethod={setMethod} available={lightningAvailable} />
@@ -441,6 +443,21 @@ const SessionExpired = ({ onBuyMoreTime }) => {
       </button>
       <p className="small tollgate-captive-portal-session-expired-hint">{t('session_expired_hint')}</p>
     </div>
+  </div>
+}
+
+// Safety notice, shown before purchase.
+//
+// The network is never trusted: the customer's own VPN is the only
+// confidentiality guarantee, and the portal must not imply the gateway
+// provides one. This is a statement about the uplink, not a warranty.
+export const TrustNotice = () => {
+  const { t } = useTranslation();
+  return <div
+    className="tollgate-captive-portal-trust-notice"
+    role="note"
+    data-testid="untrusted-network-notice">
+    <p>{t('untrusted_network_notice')}</p>
   </div>
 }
 
