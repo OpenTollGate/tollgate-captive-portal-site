@@ -84,7 +84,7 @@ test.describe('Balance page stays reachable after the portal tab is closed', () 
     // on this exact page — a reopened page is useless if its labels are keys.
     const reopenedText = await fresh.locator(BALANCE_PANEL).innerText();
     expect(reopenedText).not.toMatch(/\bbalance_[a-z_]+\b/);
-    expect(reopenedText).toContain('Session active');
+    expect(reopenedText).toContain('Your session is active.');
 
     await reopened.close();
   });
