@@ -278,7 +278,7 @@ export const AccessGranted = ({ allocation, metric, onRenew }) => {
     let failures = 0;
     let cancelled = false;
 
-    const heartbeat = setInterval(async () => {
+    const checkUsage = async () => {
       if (cancelled) return;
 
       let text;
@@ -315,7 +315,12 @@ export const AccessGranted = ({ allocation, metric, onRenew }) => {
           setLiveUsage({ used, total, remaining: total - used });
         }
       }
-    }, 30000); // check every 30s
+    };
+    // Fetch immediately so the remaining allocation is visible inline right
+    // after payment, before a mobile OS captive-portal sheet can auto-close;
+    // the 30s interval keeps it updated while the sheet stays open.
+    checkUsage();
+    const heartbeat = setInterval(checkUsage, 30000);
 
     return () => {
       cancelled = true;

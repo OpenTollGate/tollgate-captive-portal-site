@@ -45,6 +45,7 @@ export const probeLightningCapability = async () => {
 // the generic LN003 "failed to create invoice" state.
 const INVOICE_REQUEST_ERRORS = {
   "mint-invoice-failed": { code: "LN005", label: "LN005_label", message: "LN005_message" },
+  "mint-closing": { code: "LN010", label: "LN010_label", message: "LN010_message" },
   "mint-rate-limited": { code: "LN006", label: "LN006_label", message: "LN006_message" },
   "quote-table-full": { code: "LN007", label: "LN007_label", message: "LN007_message" },
   "mint-busy-local": { code: "LN008", label: "LN008_label", message: "LN008_message" },
