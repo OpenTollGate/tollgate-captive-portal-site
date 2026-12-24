@@ -510,8 +510,8 @@ FAILOVER
 chmod +x "$BIN/failover"
 cat >> "$TMP/jshn.sh" <<'JSON_BOOL'
 json_load() { _test_json=$1; }
-json_get_type() { _type=$(printf '%s' "$_test_json" | node -e 'let s="";for await(const c of process.stdin)s+=c;try{console.log(typeof JSON.parse(s).enabled)}catch{console.log("invalid")}'); eval "$1=\$_type"; }
-json_get_var() { _value=$(printf '%s' "$_test_json" | node -e 'let s="";for await(const c of process.stdin)s+=c;try{console.log(JSON.parse(s).enabled===true?1:0)}catch{console.log(0)}'); eval "$1=\$_value"; }
+json_get_type() { _type=$(printf '%s' "$_test_json" | node -e 'const s=require("fs").readFileSync(0,"utf8");try{console.log(typeof JSON.parse(s).enabled)}catch{console.log("invalid")}'); eval "$1=\$_type"; }
+json_get_var() { _value=$(printf '%s' "$_test_json" | node -e 'const s=require("fs").readFileSync(0,"utf8");try{console.log(JSON.parse(s).enabled===true?1:0)}catch{console.log(0)}'); eval "$1=\$_value"; }
 JSON_BOOL
 shadow_empty
 for method in internet_policy_get internet_policy_set; do
@@ -531,7 +531,7 @@ for input in '{}' '{"enabled":"true"}' '{"enabled":1}' '{"enabled":"enable; echo
     if ! cli_ran; then ok '(m) non-boolean/missing enabled is refused'; else bad '(m) invalid enabled reached helper'; fi
 done
 LIST=$(sh "$TMP/plugin.sh" list)
-if printf '%s' "$LIST" | node -e 'let s="";for await(const c of process.stdin)s+=c;const p=JSON.parse(s);if(typeof p.internet_policy_set?.enabled!=="boolean"||!p.internet_policy_get)process.exit(1)'; then ok '(m) policy list uses real Boolean signature'; else bad '(m) policy signature'; fi
+if printf '%s' "$LIST" | node -e 'const s=require("fs").readFileSync(0,"utf8");const p=JSON.parse(s);if(typeof p.internet_policy_set?.enabled!=="boolean"||!p.internet_policy_get)process.exit(1)'; then ok '(m) policy list uses real Boolean signature'; else bad '(m) policy signature'; fi
 if node -e 'const a=require(process.argv[1]);const r=a.tollgate.read.ubus.tollgate,w=a.tollgate.write.ubus.tollgate,u=a.unauthenticated,p=[...u.read.ubus.tollgate,...u.write.ubus.tollgate];if(!r.includes("internet_policy_get")||!w.includes("internet_policy_set")||r.includes("internet_policy_set")||p.some(x=>x.startsWith("internet_policy_")))process.exit(1)' "$ACL"; then ok '(m) policy read/write ACLs stay authenticated'; else bad '(m) policy ACL'; fi
 
 echo
