@@ -446,7 +446,7 @@ esac
 UCI
 cat > "$BIN/jsonfilter" <<'FILTER'
 #!/usr/bin/env node
-let text=''; for await (const chunk of process.stdin) text+=chunk;
+const text=require('fs').readFileSync(0,'utf8');
 try { process.stdout.write(JSON.parse(text).address || ''); } catch {}
 FILTER
 chmod +x "$BIN/uci" "$BIN/jsonfilter"
