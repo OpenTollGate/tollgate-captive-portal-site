@@ -9,9 +9,15 @@ hardcoding relays/Blossom servers or exposing an admin port.
 ## Boundaries
 
 - **No nsec in the browser.** `assertNoBrowserSecret` fails closed if a caller
-  passes `nsec`, a private key field, or a key-getter. Signing/NIP-44/NIP-59 is
-  delegated to the signer or a ContextVM `codec`; the runtime itself holds no
-  secp256k1 secret.
+  passes `nsec`, a private key field, or a key-getter. Signing and the
+  sender-side NIP-44 envelope go through the NIP-07/NIP-46 signer. The real
+  `createNip59Codec` generates a one-time gift-wrap key locally, signs its
+  kind-1059 wrapper, and discards the key; the runtime never receives the
+  user's nsec. A host may still inject a custom `tollgateContextVMCodec`.
+- **Napplet UI.** `admin/napplet.html` + `admin/src/napplet.tsx` are built as a
+  second Vite entry; they expose local-first tool calls, relay/owner/router
+  settings, discovery, and remote ContextVM calls using the real NIP-44/NIP-59
+  codec when the signer exposes `nip44`.
 - **Relay abstraction.** Relay URLs are runtime data; reconnect uses bounded
   exponential backoff, subscriptions are re-sent after reconnect, and events are
   verified (when a verifier is supplied) then deduped with a TTL set. Discovery
