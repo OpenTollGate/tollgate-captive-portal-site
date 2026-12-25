@@ -23,6 +23,72 @@ export function assertNoBrowserSecret(signer) {
   }
 }
 
+/** Adapt a NIP-07 provider (window.nostr) without ever touching key material. */
+export function createNip07Signer(nip07) {
+  assertNoBrowserSecret(nip07);
+  if (!nip07 || typeof nip07.getPublicKey !== 'function' || typeof nip07.signEvent !== 'function') {
+    throw new Error('NIP-07 provider with getPublicKey/signEvent is required');
+  }
+  return {
+    getPublicKey: () => nip07.getPublicKey(),
+    signEvent: (event) => nip07.signEvent(event),
+    nip44: nip07.nip44 || null,
+  };
+}
+
+/**
+ * Minimal browser WebSocket relay transport. Protocol messages are NIP-01:
+ * ["REQ", subid, filter...] for subscriptions and ["EVENT", event] for
+ * publishing. Relay URLs are supplied by the caller, never hardcoded.
+ */
+export function createWebSocketTransport({ WebSocketImpl = globalThis.WebSocket } = {}) {
+  if (typeof WebSocketImpl !== 'function') throw new Error('WebSocket implementation unavailable');
+  return {
+    connect(url, handlers) {
+      const ws = new WebSocketImpl(url);
+      const subs = new Map();
+      let subCounter = 0;
+      const ready = () => handlers.onStatus && handlers.onStatus('connected');
+      const rawSend = (payload) => {
+        if (!ws || typeof ws.send !== 'function') return false;
+        ws.send(JSON.stringify(payload));
+        return true;
+      };
+      ws.onopen = ready;
+      ws.onclose = () => handlers.onClose && handlers.onClose();
+      ws.onerror = () => handlers.onStatus && handlers.onStatus('error');
+      ws.onmessage = (msg) => {
+        try {
+          const data = JSON.parse(msg.data);
+          if (!Array.isArray(data)) return;
+          if (data[0] === 'EVENT' && data[2]) handlers.onEvent && handlers.onEvent(data[2]);
+          if (data[0] === 'OK') handlers.onStatus && handlers.onStatus('ok');
+        } catch {
+          /* ignore malformed relay frames */
+        }
+      };
+      return {
+        send(payload) {
+          if (payload && payload.publish) return rawSend(['EVENT', payload.publish]);
+          if (Array.isArray(payload)) {
+            const id = `sub${++subCounter}`;
+            subs.set(id, payload);
+            return rawSend(['REQ', id, ...payload]);
+          }
+          return false;
+        },
+        close() {
+          try {
+            ws.close?.();
+          } catch {
+            /* ignore */
+          }
+        },
+      };
+    },
+  };
+}
+
 export function normalizeRelayList(relays) {
   return Array.from(new Set((relays || []).map((r) => String(r || '').trim()).filter(Boolean)));
 }

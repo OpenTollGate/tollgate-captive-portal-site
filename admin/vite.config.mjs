@@ -80,7 +80,10 @@ export default defineConfig({
     outDir: fileURLToPath(new URL('../build/admin', import.meta.url)),
     emptyOutDir: true,
     rollupOptions: {
-      input: fileURLToPath(new URL('index.html', import.meta.url)),
+      input: {
+        main: fileURLToPath(new URL('index.html', import.meta.url)),
+        napplet: fileURLToPath(new URL('napplet.html', import.meta.url)),
+      },
     },
   },
 });

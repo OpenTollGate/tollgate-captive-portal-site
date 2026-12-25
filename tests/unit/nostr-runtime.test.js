@@ -7,7 +7,9 @@ import {
   createAdminTransport,
   createBlossomClient,
   createContextVMClient,
+  createNip07Signer,
   createNostrRuntime,
+  createWebSocketTransport,
   latestReplaceable,
   normalizeRelayList,
 } from '../../admin/src/lib/nostr-runtime.js';
@@ -105,6 +107,40 @@ describe('browser Nostr runtime', () => {
     expect(result.accepted).toBe(2);
     expect(result.event.sig).toBe('signed');
     runtime.close();
+  });
+
+  it('adapts NIP-07 without secrets and a WebSocket transport sends NIP-01 REQ/EVENT', async () => {
+    const signer = createNip07Signer({ getPublicKey: async () => 'pk', signEvent: async (e) => ({ ...e, sig: 's' }) });
+    expect(await signer.getPublicKey()).toBe('pk');
+    expect((await signer.signEvent({ id: 'e' })).sig).toBe('s');
+    expect(() => createNip07Signer({ getPublicKey: async () => 'pk', signEvent: async (e) => e, nsec: 'x' })).toThrow();
+
+    class FakeWS {
+      constructor(url) {
+        this.url = url;
+        this.sent = [];
+        FakeWS.last = this;
+      }
+      send(payload) {
+        this.sent.push(JSON.parse(payload));
+      }
+      close() {
+        this.closed = true;
+      }
+    }
+    const transport = createWebSocketTransport({ WebSocketImpl: FakeWS });
+    const got = [];
+    const handle = transport.connect('wss://relay.example', { onEvent: (e) => got.push(e), onClose: () => {} });
+    FakeWS.last.onopen();
+    handle.send([{ kinds: [11316], '#p': ['ab'] }]);
+    handle.send({ publish: { id: 'e1' } });
+    expect(FakeWS.last.sent[0][0]).toBe('REQ');
+    expect(FakeWS.last.sent[0][2]['#p']).toEqual(['ab']);
+    expect(FakeWS.last.sent[1]).toEqual(['EVENT', { id: 'e1' }]);
+    FakeWS.last.onmessage({ data: JSON.stringify(['EVENT', 'sub1', { id: 'e1' }]) });
+    expect(got).toEqual([{ id: 'e1' }]);
+    handle.close();
+    expect(FakeWS.last.closed).toBe(true);
   });
 
   it('builds a 48h-lookback discovery filter indexed by maintainer hex p-tag', () => {
