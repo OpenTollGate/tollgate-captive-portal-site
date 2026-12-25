@@ -6,6 +6,7 @@ import {
   createAdminTransport,
   createContextVMClient,
   createNip07Signer,
+  createNip59Codec,
   createNostrRuntime,
   createWebSocketTransport,
   latestReplaceable,
@@ -53,11 +54,18 @@ function RemoteNapplet() {
 
   const remote = useMemo(() => {
     if (!runtime || !settings.routerPubkey) return null;
-    // A NIP-44/NIP-59 codec must be supplied by the napplet host/bunker adapter;
-    // this shell deliberately holds no key material and never fakes gift wrap.
-    const codec = (globalThis as any).tollgateContextVMCodec;
-    if (!codec) return null;
-    return createContextVMClient({ runtime, codec, routerPubkey: settings.routerPubkey });
+    try {
+      // NIP-07 nip44/NIP-46 bunker provides encrypt/decrypt/sign; the
+      // one-time gift-wrap key is generated locally and discarded. A host may
+      // still override with globalThis.tollgateContextVMCodec if needed.
+      const codec =
+        (globalThis as any).tollgateContextVMCodec ||
+        createNip59Codec({ signer: runtime.signer });
+      return createContextVMClient({ runtime, codec, routerPubkey: settings.routerPubkey });
+    } catch (err: any) {
+      append(`remote codec unavailable: ${err?.message || String(err)}`);
+      return null;
+    }
   }, [runtime, settings.routerPubkey]);
 
   const transport = useMemo(

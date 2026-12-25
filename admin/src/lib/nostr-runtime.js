@@ -9,6 +9,18 @@
  * by this runtime; capability/tool calls are owner-authorized on the router.
  */
 
+import { generatePrivateKey, getPublicKey } from 'nostr-tools';
+import { chacha20 } from '@noble/ciphers/chacha';
+import { schnorr, secp256k1 } from '@noble/curves/secp256k1.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { hmac } from '@noble/hashes/hmac.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import {
+  bytesToHex as nobleBytesToHex,
+  hexToBytes,
+  utf8ToBytes,
+} from '@noble/hashes/utils.js';
+
 export const GIFT_WRAP_LOOKBACK_SECONDS = 48 * 60 * 60;
 
 /** Fail closed if a caller tries to hand the browser a raw secret. */
@@ -34,6 +46,181 @@ export function createNip07Signer(nip07) {
     signEvent: (event) => nip07.signEvent(event),
     nip44: nip07.nip44 || null,
   };
+}
+
+function concatBytes(...arrays) {
+  const total = arrays.reduce((n, a) => n + a.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const a of arrays) {
+    out.set(a, off);
+    off += a.length;
+  }
+  return out;
+}
+
+function base64ToBytes(text) {
+  const binary = atob(text);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+function equalBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+function nip44ConversationKey(secretKeyHex, peerPubkeyHex) {
+  const peerPoint = concatBytes(new Uint8Array([2]), hexToBytes(peerPubkeyHex));
+  const shared = secp256k1.getSharedSecret(hexToBytes(secretKeyHex), peerPoint);
+  return shared.subarray(1, 33);
+}
+
+function nip44MessageKeys(conversationKey, salt) {
+  const keys = hkdf(sha256, conversationKey, salt, utf8ToBytes('nip44-v2'), 76);
+  return { encryption: keys.subarray(0, 32), nonce: keys.subarray(32, 44), auth: keys.subarray(44, 76) };
+}
+
+function nip44CalcPadding(len) {
+  if (len <= 32) return 32;
+  const nextPower = 1 << (Math.floor(Math.log2(len - 1)) + 1);
+  const chunk = nextPower <= 256 ? 32 : nextPower / 8;
+  return chunk * (Math.floor((len - 1) / chunk) + 1);
+}
+
+function nip44Pad(text) {
+  const plain = utf8ToBytes(text);
+  if (plain.length < 1 || plain.length >= 65536 - 128) throw new Error('invalid NIP-44 plaintext length');
+  const paddedLen = nip44CalcPadding(plain.length);
+  const lenBuf = new Uint8Array(2);
+  lenBuf[0] = (plain.length >> 8) & 0xff;
+  lenBuf[1] = plain.length & 0xff;
+  return concatBytes(lenBuf, plain, new Uint8Array(paddedLen - plain.length));
+}
+
+function nip44Unpad(padded) {
+  const len = (padded[0] << 8) | padded[1];
+  if (len === 0 || padded.length !== 2 + nip44CalcPadding(len)) throw new Error('invalid NIP-44 padding');
+  return new TextDecoder().decode(padded.subarray(2, 2 + len));
+}
+
+/** NIP-44 v2 encrypt using a local secret key (one-time gift-wrap key or tests). */
+export function nip44EncryptLocal(secretKeyHex, peerPubkeyHex, plaintext, options = {}) {
+  const salt = options.salt || crypto.getRandomValues(new Uint8Array(32));
+  const keys = nip44MessageKeys(nip44ConversationKey(secretKeyHex, peerPubkeyHex), salt);
+  const ciphertext = chacha20(keys.encryption, keys.nonce, nip44Pad(plaintext));
+  const mac = hmac(sha256, keys.auth, ciphertext);
+  return bytesToBase64(concatBytes(new Uint8Array([2]), salt, ciphertext, mac));
+}
+
+/** NIP-44 v2 decrypt using a local secret key (one-time key/tests). */
+export function nip44DecryptLocal(secretKeyHex, peerPubkeyHex, ciphertextB64) {
+  const data = base64ToBytes(ciphertextB64);
+  if (data.length < 100 || data.length >= 102400) throw new Error('invalid NIP-44 ciphertext length');
+  const version = data[0];
+  if (version !== 2) throw new Error(`unknown NIP-44 version ${version}`);
+  const salt = data.subarray(1, 33);
+  const ciphertext = data.subarray(33, -32);
+  const mac = data.subarray(-32);
+  const keys = nip44MessageKeys(nip44ConversationKey(secretKeyHex, peerPubkeyHex), salt);
+  if (!equalBytes(hmac(sha256, keys.auth, ciphertext), mac)) throw new Error('invalid NIP-44 MAC');
+  return nip44Unpad(chacha20(keys.encryption, keys.nonce, ciphertext));
+}
+
+/** Serialize + hash a Nostr event exactly as NIP-01 defines (no secret). */
+export function hashNostrEvent(event) {
+  const serialized = JSON.stringify([
+    0,
+    event.pubkey,
+    event.created_at,
+    event.kind,
+    event.tags || [],
+    event.content || '',
+  ]);
+  return nobleBytesToHex(sha256(utf8ToBytes(serialized)));
+}
+
+/**
+ * Sign a Nostr event with a local one-time/private key (used for gift-wrap
+ * ephemeral keys and deterministic tests). Normal admin signing goes through
+ * NIP-07/NIP-46 and never exposes a key to this module.
+ */
+export function signNostrEventLocal(event, secretKeyHex) {
+  const id = hashNostrEvent(event);
+  const sig = nobleBytesToHex(schnorr.sign(hexToBytes(id), hexToBytes(secretKeyHex)));
+  return { ...event, id, sig };
+}
+
+/**
+ * Real NIP-44/NIP-59 codec for ContextVM requests (kind-25910 rumor sealed in
+ * kind-13, gift-wrapped in kind-1059). Sender encryption/signing goes through
+ * the NIP-07/NIP-46 signer; the one-time gift-wrap key is generated locally and
+ * discarded. The browser never receives the user's nsec.
+ */
+export function createNip59Codec({ signer, now = () => Date.now(), random = Math.random } = {}) {
+  assertNoBrowserSecret(signer);
+  if (!signer || typeof signer.getPublicKey !== 'function' || typeof signer.signEvent !== 'function') {
+    throw new Error('NIP-59 codec needs a NIP-07/NIP-46 signer');
+  }
+  const nip44Ext = signer.nip44 || null;
+  if (!nip44Ext || typeof nip44Ext.encrypt !== 'function' || typeof nip44Ext.decrypt !== 'function') {
+    throw new Error('signer lacks NIP-44 encrypt/decrypt (NIP-07 nip44 or NIP-46 bunker required)');
+  }
+  const nowSec = () => Math.floor(now() / 1000);
+  const backdate = () => nowSec() - Math.floor(random() * 2 * 24 * 60 * 60);
+
+  async function wrapRequest(request, recipientPubkey) {
+    const senderPubkey = await signer.getPublicKey();
+    const rumor = {
+      kind: 25910,
+      pubkey: senderPubkey,
+      created_at: nowSec(),
+      tags: [],
+      content: JSON.stringify(request),
+    };
+    rumor.id = hashNostrEvent(rumor);
+    const sealContent = await nip44Ext.encrypt(recipientPubkey, JSON.stringify(rumor));
+    const seal = { kind: 13, pubkey: senderPubkey, created_at: backdate(), tags: [], content: sealContent };
+    seal.id = hashNostrEvent(seal);
+    const signedSeal = await signer.signEvent(seal);
+    const ephSK = generatePrivateKey();
+    const ephPK = getPublicKey(ephSK);
+    const giftContent = nip44EncryptLocal(ephSK, recipientPubkey, JSON.stringify(signedSeal));
+    const gift = {
+      kind: 1059,
+      pubkey: ephPK,
+      created_at: backdate(),
+      tags: [['p', recipientPubkey]],
+      content: giftContent,
+    };
+    return signNostrEventLocal(gift, ephSK);
+  }
+
+  function subscriptionFilters(routerPubkey) {
+    return [
+      {
+        kinds: [1059],
+        '#p': [routerPubkey],
+        since: Math.max(0, nowSec() - GIFT_WRAP_LOOKBACK_SECONDS),
+      },
+    ];
+  }
+
+  async function unwrapResponse(event, _routerPubkey) {
+    if (!event || event.kind !== 1059) throw new Error('not a gift wrap');
+    const sealJSON = await nip44Ext.decrypt(event.pubkey, event.content);
+    const seal = JSON.parse(sealJSON);
+    if (!seal || seal.kind !== 13) throw new Error('invalid seal');
+    const rumorJSON = await nip44Ext.decrypt(seal.pubkey, seal.content);
+    const rumor = JSON.parse(rumorJSON);
+    if (!rumor || rumor.kind !== 25910) throw new Error('invalid rumor');
+    return JSON.parse(rumor.content);
+  }
+
+  return { wrapRequest, subscriptionFilters, unwrapResponse };
 }
 
 /**

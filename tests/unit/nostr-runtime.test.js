@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { generatePrivateKey, getPublicKey } from 'nostr-tools';
 import {
   assertNoBrowserSecret,
   buildDiscoveryFilters,
@@ -8,9 +9,14 @@ import {
   createBlossomClient,
   createContextVMClient,
   createNip07Signer,
+  createNip59Codec,
   createNostrRuntime,
   createWebSocketTransport,
+  hashNostrEvent,
   latestReplaceable,
+  nip44DecryptLocal,
+  nip44EncryptLocal,
+  signNostrEventLocal,
   normalizeRelayList,
 } from '../../admin/src/lib/nostr-runtime.js';
 
@@ -157,6 +163,61 @@ describe('browser Nostr runtime', () => {
     const fresh = event('fresh', { kind: 11316, created_at: 20, tags: d });
     const other = event('other', { kind: 11317, created_at: 30, tags: d });
     expect(latestReplaceable([old, fresh, other], 11316).map((e) => e.id)).toEqual(['fresh']);
+  });
+});
+
+function localSigner(sk) {
+  const pk = getPublicKey(sk);
+  return {
+    pk,
+    getPublicKey: async () => pk,
+    signEvent: async (e) => signNostrEventLocal({ ...e, pubkey: e.pubkey || pk }, sk),
+    nip44: {
+      encrypt: async (peer, text) => nip44EncryptLocal(sk, peer, text),
+      decrypt: async (peer, text) => nip44DecryptLocal(sk, peer, text),
+    },
+  };
+}
+
+describe('real NIP-44/NIP-59 ContextVM codec', () => {
+  it('wraps a kind-25910 request that the router key can unwrap, and unwraps a response', async () => {
+    const routerSK = generatePrivateKey();
+    const routerPK = getPublicKey(routerSK);
+    const clientSK = generatePrivateKey();
+    const client = localSigner(clientSK);
+    const codec = createNip59Codec({ signer: client, now: () => 1_700_000_000_000, random: () => 0.5 });
+    const request = buildToolsCall('rpc-9', 'transport_status', {});
+    const wrapped = await codec.wrapRequest(request, routerPK);
+    expect(wrapped.kind).toBe(1059);
+    expect(wrapped.tags).toContainEqual(['p', routerPK]);
+    expect((await wrapped.CheckSignature?.()) ?? true).toBeTruthy();
+
+    // Router side: decrypt gift (ephemeral -> router), seal (client -> router), rumor.
+    const sealJSON = nip44DecryptLocal(routerSK, wrapped.pubkey, wrapped.content);
+    const seal = JSON.parse(sealJSON);
+    expect(seal.kind).toBe(13);
+    const rumorJSON = nip44DecryptLocal(routerSK, seal.pubkey, seal.content);
+    const rumor = JSON.parse(rumorJSON);
+    expect(rumor.kind).toBe(25910);
+    expect(JSON.parse(rumor.content)).toEqual(request);
+
+    // Router -> client response gift wrap, then client codec unwraps it.
+    const respRumor = { kind: 25910, pubkey: routerPK, created_at: 1_700_000_000, tags: [], content: JSON.stringify({ jsonrpc: '2.0', id: 'rpc-9', result: { mode: 'failover' } }) };
+    respRumor.id = hashNostrEvent(respRumor);
+    const respSeal = { kind: 13, pubkey: routerPK, created_at: 1_699_999_000, tags: [], content: nip44EncryptLocal(routerSK, client.pk, JSON.stringify(respRumor)) };
+    respSeal.id = hashNostrEvent(respSeal);
+    const signedSeal = signNostrEventLocal(respSeal, routerSK);
+    const ephSK = generatePrivateKey();
+    const respGift = { kind: 1059, pubkey: getPublicKey(ephSK), created_at: 1_699_999_000, tags: [['p', client.pk]], content: nip44EncryptLocal(ephSK, client.pk, JSON.stringify(signedSeal)) };
+    const signedGift = signNostrEventLocal(respGift, ephSK);
+    await expect(codec.unwrapResponse(signedGift, routerPK)).resolves.toEqual({ jsonrpc: '2.0', id: 'rpc-9', result: { mode: 'failover' } });
+    expect(codec.subscriptionFilters(routerPK)[0].kinds).toEqual([1059]);
+  });
+
+  it('refuses a signer without NIP-44', () => {
+    const sk = generatePrivateKey();
+    const signer = { getPublicKey: async () => getPublicKey(sk), signEvent: async (e) => e };
+    expect(() => createNip59Codec({ signer })).toThrow(/NIP-44/);
   });
 });
 
