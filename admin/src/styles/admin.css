@@ -780,7 +780,7 @@ button {
 .internet-source button, .wifi-advanced summary { min-height: 40px; }
 .wifi-advanced summary { cursor: pointer; padding: 0.65rem 0; font-weight: 600; }
 .wifi-advanced summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.scan-item-info { min-width: 0; }
+.scan-item-info { min-width: 0; flex-wrap: wrap; row-gap: 0.25rem; }
 .scan-item-ssid { overflow-wrap: anywhere; }
 
 /* Payout drafts and reviewed actions are separate from generic settings saves. */
@@ -819,4 +819,4 @@ button {
 .maintenance-confirm { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
 .maintenance details > .btn { margin-top: 0.7rem; }
 
-.maintenance .text-dim, .maintenance .text-muted, .maintenance .ui-crosslink, .maintenance .ui-crosslink-reason { color: #b5b5b5; opacity: 1; }
+.maintenance .text-dim, .maintenance .text-muted, .maintenance .ui-crosslink, .maintenance .ui-crosslink-reason { color: var(--text-dim); opacity: 1; }
