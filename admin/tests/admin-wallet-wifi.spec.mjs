@@ -60,6 +60,7 @@ test.describe('admin wifi radios', () => {
     await page.waitForSelector('.app-header', { timeout: 30000 });
     await page.locator('.nav-item', { hasText: 'WiFi' }).click();
     await page.waitForSelector('.card-title', { timeout: 15000 });
+    await page.getByText('Advanced Wi-Fi settings', { exact: true }).click();
   });
 
   test('lists wireless radios and their SSIDs', async ({ page }) => {
@@ -68,6 +69,49 @@ test.describe('admin wifi radios', () => {
     await expect(page.locator('.card-title', { hasText: 'radio1' })).toBeVisible();
     await expect(page.getByText('tollgate', { exact: true })).toBeVisible();
     await expect(page.getByText('tollgate-5g', { exact: true })).toBeVisible();
+  });
+
+  test('renders upstream_scan results strongest-signal first', async ({ page }) => {
+    const ssids = page.locator('.scan-item .scan-item-ssid');
+    await expect(ssids).toHaveCount(3, { timeout: 15000 });
+    const rows = page.locator('.scan-item');
+    await expect(rows.nth(0).locator('.scan-item-ssid')).toHaveText('UpstreamWiFi');
+    await expect(rows.nth(1).locator('.scan-item-ssid')).toHaveText('NeighborNet');
+    await expect(rows.nth(2).locator('.scan-item-ssid')).toHaveText('OpenNet');
+    // -45 = Excellent, -72 / -80 = Weak (see signalQuality in src/routes/wifi.tsx).
+    await expect(rows.nth(0).locator('.signal-strength')).toHaveText('Excellent');
+    await expect(rows.nth(1).locator('.signal-strength')).toHaveText('Weak');
+    await expect(rows.nth(2).locator('.signal-strength')).toHaveText('Weak');
+  });
+
+  // upstream_scan also returns TollGate peers for the Peering page. Those entries must not
+  // appear in, or reorder, the venue join list this spec has always asserted.
+  test('keeps TollGate peers out of the venue scan list', async ({ page }) => {
+    await expect(page.locator('.scan-item', { hasText: 'TollGate' })).toHaveCount(0);
+    await expect(page.locator('.scan-item .scan-item-ssid')).toHaveText([
+      'UpstreamWiFi',
+      'NeighborNet',
+      'OpenNet',
+    ]);
+  });
+
+  test('shows the connected upstream from upstream_list', async ({ page }) => {
+    const upstream = page.locator('.upstream-item');
+    await expect(upstream).toHaveCount(1, { timeout: 15000 });
+    await expect(upstream.locator('.scan-item-ssid')).toHaveText('UpstreamWiFi');
+    await expect(upstream.getByText('Selected')).toBeVisible();
+  });
+
+  test('connects to an open scanned network via upstream_connect', async ({ page }) => {
+    const openRow = page.locator('.scan-item', { hasText: 'OpenNet' });
+    await expect(openRow).toBeVisible({ timeout: 15000 });
+    // First click expands the inline connect form; the second submits it.
+    await openRow.getByRole('button', { name: 'Connect' }).click();
+    await openRow.getByRole('button', { name: 'Connect' }).click();
+
+    await expect(page.getByRole('status').filter({ hasText: 'Wi-Fi joined: OpenNet' })).toBeVisible({
+      timeout: 15000,
+    });
   });
 
   test('links to Peering for upstream selection', async ({ page }) => {
