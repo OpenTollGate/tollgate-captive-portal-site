@@ -49,6 +49,7 @@
       "ubus": {
         "tollgate": [
           "config_set",
+          "config_set_owner_lightning",
           "config_save",
           "config_save_identities",
           "wallet_fund",

@@ -13,7 +13,7 @@ import DemoBanner from './components/DemoBanner.jsx';
 import { AccessGrantedIcon, RadioButtonIcon, ErrorIcon } from './components/Icon.jsx'
 
 // helpers
-import { fetchTollgateData, getStepSizeValues, getTollgateBaseUrl, getPortalBaseUrl } from './helpers/tollgate.js'
+import { fetchTollgateData, fetchOwnerPayoutStatus, getStepSizeValues, getTollgateBaseUrl, getPortalBaseUrl } from './helpers/tollgate.js'
 import { probeLightningCapability } from './helpers/lightning.js'
 
 // styles and assets
@@ -36,6 +36,7 @@ export const App = () => {
   const [deviceInfo, setDeviceInfo] = useState(null);
   const [retrying, setRetrying] = useState(false);
   const [lightningAvailable, setLightningAvailable] = useState(null);
+  const [ownerLightningSet, setOwnerLightningSet] = useState(null);
   const retryIntervalRef = useRef(null);
 
   // probe the backend once for lightning support; the tab stays disabled until
@@ -48,6 +49,17 @@ export const App = () => {
     return () => {
       active = false;
     };
+  }, []);
+
+  // The payout setup status is intentionally independent from the purchase
+  // flow. A missing endpoint means an older backend, not proof that the owner
+  // omitted their LNURL, so only an explicit false renders the alert.
+  useEffect(() => {
+    let active = true;
+    fetchOwnerPayoutStatus().then((set) => {
+      if (active) setOwnerLightningSet(set);
+    });
+    return () => { active = false; };
   }, []);
 
   // initial data fetch on translation ready
@@ -130,6 +142,11 @@ export const App = () => {
             </div>
 
             <div className="tollgate-captive-portal-view">
+              {ownerLightningSet === false && (
+                <div className="owner-payout-alert" role="alert">
+                  <strong>Owner payout address required.</strong> This TollGate has not configured its owner's Lightning address. Until it is set, all payout revenue is redirected to the development split.
+                </div>
+              )}
               {loading && <Loading />}
 
               {!loading && error && error.isBackendNotice && <div className="tollgate-captive-portal-error">

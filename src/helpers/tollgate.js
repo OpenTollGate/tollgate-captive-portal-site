@@ -24,6 +24,22 @@ export const getClientMac = (deviceInfo = null) => {
   return deviceInfo.value.trim();
 };
 
+// ownerPayoutStatus returns only the owner-setup fact, never a payout address.
+// Older TollGate backends do not expose this endpoint; those remain quiet rather
+// than presenting an unverified warning to guests.
+export const fetchOwnerPayoutStatus = async () => {
+  try {
+    const response = await fetch(`${getTollgateBaseUrl()}/owner-payout-status`);
+    if (!response.ok) return null;
+    const status = await response.json();
+    return typeof status?.owner_lightning_set === 'boolean'
+      ? status.owner_lightning_set
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 // function to fetch the tollgate details and device info
 export const fetchTollgateData = async (i18n = (k, v) => k) => {
   try {

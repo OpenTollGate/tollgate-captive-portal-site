@@ -56,6 +56,8 @@ export interface CredentialStatus {
   // the private (management) WiFi key is the package default. The board forces
   // a WiFi passphrase choice too (lib/provisional.ts).
   privateWifiProvisional: boolean;
+  // Public setup fact only; no owner Lightning address is ever returned.
+  ownerLightningSet: boolean;
 }
 
 function parseCredentialStatus(data: any): CredentialStatus {
@@ -74,6 +76,8 @@ function parseCredentialStatus(data: any): CredentialStatus {
     privateWifiProvisional:
       data?.private_wifi_provisional === true ||
       data?.private_wifi_provisional === 1,
+    ownerLightningSet:
+      data?.owner_lightning_set === true || data?.owner_lightning_set === 1,
   };
 }
 
@@ -92,6 +96,7 @@ function unknownCredentialStatus(): CredentialStatus {
     username: 'root',
     provisional: false,
     privateWifiProvisional: false,
+    ownerLightningSet: false,
   };
 }
 
@@ -349,10 +354,14 @@ export async function claimAdminCredential(): Promise<void> {
 export async function adminCredentialSetup(
   password: string,
   password2: string,
-  wifiPassphrase: string
+  wifiPassphrase: string,
+  ownerLightningAddress: string
 ): Promise<void> {
   if (password.trim() === '') {
     throw new Error('Enter the new admin password');
+  }
+  if (ownerLightningAddress.trim() === '') {
+    throw new Error("Enter the owner's Lightning address");
   }
   if (MOCK) {
     // The real method sets the root password AND drops the marker in ONE
@@ -376,7 +385,12 @@ export async function adminCredentialSetup(
         UBUS_ZERO,
         'tollgate',
         'admin_credential_setup',
-        { password, password2, wifi_passphrase: wifiPassphrase },
+        {
+            password,
+            password2,
+            wifi_passphrase: wifiPassphrase,
+            owner_lightning_address: ownerLightningAddress,
+          },
       ],
     }),
   });

@@ -17,6 +17,7 @@ import './styles/cobrador-island.css';
 import Layout from './components/layout';
 import LoginPage from './routes/login';
 import PasswordChoicePage from './routes/password';
+import OwnerLightningChoicePage from './routes/owner-lightning';
 
 // apply the build's brand chrome before first paint
 document.title = `${BRAND.name} Admin`;
@@ -102,10 +103,13 @@ function AdminApp() {
   // login screen are both unreachable by ANY route.
   const mustChoosePassword = requiresPasswordChoice(credential);
   const mustChooseWifi = requiresWifiChoice(credential);
+  // Older backends may not report this field. Treat a missing/false answer as
+  // setup still owed; payout routing stays safely on the dev split meanwhile.
+  const mustChooseOwnerLightning = credential?.ownerLightningSet !== true;
 
   useEffect(() => {
     if (!ready) return;
-    if (mustChoosePassword) return;
+    if (mustChoosePassword || (authed && mustChooseOwnerLightning)) return;
     if (route === 'login' && authed) {
       navigate('dashboard');
     } else if (route !== 'login' && !authed) {
@@ -150,6 +154,12 @@ function AdminApp() {
         }
       />
     );
+  }
+
+  if (authed && mustChooseOwnerLightning) {
+    return <OwnerLightningChoicePage onSaved={() =>
+      setCredential((current) => current ? { ...current, ownerLightningSet: true } : current)
+    } />;
   }
 
   if (route === 'login' || !authed) {

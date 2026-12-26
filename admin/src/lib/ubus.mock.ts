@@ -489,6 +489,12 @@ export function mockUbusCall(
     },
     'tollgate.config_schema': () => mockConfigSchema,
     'tollgate.config_get': () => mockConfigGet,
+    'tollgate.config_set_owner_lightning': () => {
+      if (!String(_params?.owner_lightning_address ?? '').trim()) {
+        return { success: false, error: 'owner_lightning_address is required' };
+      }
+      return { success: true, message: 'Owner Lightning address saved' };
+    },
     'tollgate.config_set': () => {
       const key = String(_params?.key ?? '');
       const value = String(_params?.value ?? '');
@@ -645,6 +651,7 @@ export function mockCredentialStatus(): {
   username: string;
   provisional: boolean;
   private_wifi_provisional: boolean;
+  owner_lightning_set: boolean;
 } {
   let state = 'set';
   if (typeof window !== 'undefined' && window.location) {
@@ -663,6 +670,8 @@ export function mockCredentialStatus(): {
     provisional: mockProvisionalConfigured() && !provisionalAlreadyClaimed(),
     private_wifi_provisional:
       mockWifiProvisionalConfigured() && !provisionalAlreadyClaimed(),
+    owner_lightning_set: !(typeof window !== 'undefined' && window.location &&
+      new URLSearchParams(window.location.search).get('mockOwnerLightningUnset') === '1'),
   };
 }
 
