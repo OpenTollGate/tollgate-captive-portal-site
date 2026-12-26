@@ -20,6 +20,9 @@ const MOCK_TOLLGATE_DETAILS = {
 };
 
 const CASHU_HELPER_STUB = `
+// The stub must export EVERY name src/components/Cashu.jsx imports. A missing
+// one is a module-graph failure ("does not provide an export named X") and the
+// whole app — including the balance page — renders nothing.
 export const validateToken = (token, mint, i18n) => {
   if (!token || typeof token !== 'string' || !token.startsWith('cashu')) {
     return { status: 0, code: 'CU101', label: 'Invalid', message: 'bad token' };
