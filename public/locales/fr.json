@@ -173,5 +173,6 @@
   "LN009_message": "Ce TollGate est occupé pour le moment. Réessayez dans quelques secondes.",
   "LN010_label": "La mint ferme",
   "LN010_message": "La mint sélectionnée ferme et ne peut pas créer de factures. Veuillez choisir une autre mint.",
-  "operator_identity": "Exploité par un c08r4d0r — un pseudonyme partagé par les opérateurs TollGate. De « cobrador », espagnol et portugais pour « percepteur de péage »."
+  "operator_identity": "Exploité par un c08r4d0r — un pseudonyme partagé par les opérateurs TollGate. De « cobrador », espagnol et portugais pour « percepteur de péage ».",
+  "untrusted_network_notice": "Ne faites pas confiance au Wi-Fi d'un inconnu. Ce réseau n'est pas le vôtre et peut ne pas être sûr — utilisez votre propre VPN pour tout ce qui est privé."
 }
