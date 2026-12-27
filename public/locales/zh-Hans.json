@@ -173,5 +173,6 @@
   "LN009_message": "此 TollGate 当前繁忙。请几秒后重试。",
   "LN010_label": "Mint 即将关闭",
   "LN010_message": "所选 Mint 即将关闭，无法创建发票。请选择其他 Mint。",
-  "operator_identity": "由 c08r4d0r 运营——这是所有 TollGate 运营者的共享化名。cobrador 在西班牙语和葡萄牙语中意为“收费员”。"
+  "operator_identity": "由 c08r4d0r 运营——这是所有 TollGate 运营者的共享化名。cobrador 在西班牙语和葡萄牙语中意为“收费员”。",
+  "untrusted_network_notice": "不要信任陌生人的 Wi-Fi。这个网络不属于你，也可能不安全——涉及隐私时请使用你自己的 VPN。"
 }

@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- **Untrusted-network notice on the guest portal.** The portal now tells
+  customers plainly that a stranger's Wi-Fi is not theirs and may not be safe,
+  and to use their own VPN for anything private (`untrusted_network_notice`,
+  shipped in all 14 locales). The gateway does not vouch for the uplink.
 - **Peering page.** The admin board now has a dedicated Peering route where
   Cobradors can discover nearby TollGate peers, see advertised reseller/mint
   metadata, peer with an open gateway, watch the live peer session and SAT
