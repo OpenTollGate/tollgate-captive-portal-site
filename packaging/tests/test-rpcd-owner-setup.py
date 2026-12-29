@@ -60,7 +60,8 @@ esac
         self.stub('passwd', '''#!/bin/sh
 echo passwd >> "$TEST_ROOT/actions"
 cat >/dev/null
-exit "${PASSWD_RC:-0}"
+if [ "${PASSWD_RC:-0}" != 0 ]; then exit "$PASSWD_RC"; fi
+printf 'root:changedhash:0:0:0:0:::' > "$TOLLGATE_SHADOW_FILE"
 ''')
         self.stub('uci', '''#!/bin/sh
 echo uci >> "$TEST_ROOT/actions"

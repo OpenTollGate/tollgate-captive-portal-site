@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- **Untrusted-network notice on the guest portal.** The portal now tells
+  customers plainly that a stranger's Wi-Fi is not theirs and may not be safe,
+  and to use their own VPN for anything private (`untrusted_network_notice`,
+  shipped in all 14 locales). The gateway does not vouch for the uplink.
 - **Peering page.** The admin board now has a dedicated Peering route where
   Cobradors can discover nearby TollGate peers, see advertised reseller/mint
   metadata, peer with an open gateway, watch the live peer session and SAT
@@ -60,6 +64,39 @@ All notable changes to this project are documented here.
     against an empty hash a blank one "succeeds", so it must never be sent.
   - CI: both packaging guards and the admin credential-guard e2e run as
     mandatory steps, so this cannot regress silently.
+- **Admin board: the first-run credential change is verified, not assumed.** The
+  pre-auth `tollgate admin_credential_setup` (the only write a session-less
+  caller may make) used to check root's credential STATE after `passwd` and
+  accept `set|locked`. On the normal first-run path the pre-state is *already*
+  `set` — the installer minted a credential — so a `passwd` that failed
+  (read-only `/etc`, unwritable shadow, full disk) left `state=set`, and the
+  method answered `success:1`, told the owner "sign in with it", and dropped the
+  one-shot marker. The typed password was never applied, the generated one is
+  deliberately never printed, and the forced page never comes back: a permanent
+  lockout of the board. Fixed by capturing root's shadow **hash string** before
+  the write and requiring it to have CHANGED, with the resulting state `set` (a
+  state comparison cannot work: pre == post == `set` on the happy path; and
+  `locked` is not accepted, because nobody authenticates against a locked
+  account). The same class of silent loss on the WiFi half is closed with it:
+  - an out-of-bounds `wifi_passphrase` is refused (`weak-wifi-passphrase`) and a
+    rejected `uci set`/`uci commit`/wireless reload is refused
+    (`wifi-not-applied` / `wifi-not-reloaded`) **before** any marker is dropped,
+    instead of skipping the write and reporting success;
+  - the PSK is written only to the private radios that exist, then re-read to
+    prove it landed — `uci set` on a missing NAMED section CREATES it, so the
+    unconditional writes minted a phantom `wireless.private_radio1` on a
+    single-band router;
+  - passwords with control characters are refused (a newline from a multi-line
+    paste broke the `printf '%s\n%s\n' | passwd` idiom), and the JSON body is fed
+    to `jsonfilter` with `printf` rather than `echo`, which dash does not
+    guarantee to pass through byte-exact for the escaped backslashes a JSON body
+    carries;
+  - a refusal after the password landed says so (`password_set:1`) rather than
+    pretending nothing happened.
+  `packaging/tests/test-rpcd-tollgate-credential-guard.sh` grows a stub
+  `passwd`/`uci`/`ubus`/`jsonfilter` battery that drives the shipped plugin
+  through all of it (31 new assertions, 63 in the file); the board's own form
+  refuses an out-of-bounds passphrase before spending the round trip.
 - **Admin board: the :8090 login is no longer a password field on a cleartext
   origin, and :8443 no longer serves a certificate nobody can validate.**
   `92-tollgate-admin-setup` pinned the board's own TLS listener to the OpenWrt
@@ -132,6 +169,13 @@ All notable changes to this project are documented here.
     with an AP on the `private` network as the structural fallback, read from
     both the netifd `config`-nested status shape and the flat fallback), pinned
     in a shared helper with unit tests — not a string prefix at the call site.
+    The helper matches the two declared section names **exactly**: a bare
+    `private_radio` prefix also accepted `private_radio2`/`private_radioevil`,
+    and a section by such a name would have had its SSID edit routed into
+    `config_set private_ssid`, rewriting the management SSID on both radios
+    instead of the section the operator selected. An unrecognized name still
+    falls through to the structural check, so a module-side rename keeps
+    working.
   - **A half-applied private-radio save says so.** The passphrase is sent
     FIRST, so a value the module refuses (WPA2-PSK bounds) is refused before
     anything on the router changed; and if the SSID write is refused or fails
@@ -197,6 +241,7 @@ All notable changes to this project are documented here.
   actually owns instead of a fixed `:8443`.
 
 ### Tests
+- **The advertisement → mint-selection → validation chain is pinned for V2-keyset mints (#952 frontend half).** `src/helpers/__tests__/v2-mint-flow.test.js` drives the app-level flow with the corpus fixtures: a realistic three-mint `price_per_step` advertisement (including a path-bearing coinos-style URL), a cdk-style V2 token (16-hex short keyset id) and a V4 token (8-byte id) both select their advertised mint and validate; a trailing-slash URL spelling still matches (both sides normalize); an unadvertised mint yields no option (the unsupported-mint path); and CU109 fires on **unit** mismatch — pinning that the current CU109 meaning is units, not keysets. Classification for the field incident: the current frontend has no token-format rejection, no keyset-id mismatch, and no mint-selection defect for V2; the failing deployment in portal#82's capture is an older build.
 - **Token conformance corpus vectors pin the decoder and the submit wire.**
   `tests/unit/corpus-conformance.test.js` runs the canonical fixtures vendored
   from the protocol repo's conformance corpus

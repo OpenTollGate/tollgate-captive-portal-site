@@ -388,11 +388,11 @@ export async function adminCredentialSetup(
         'tollgate',
         'admin_credential_setup',
         {
-            password,
-            password2,
-            wifi_passphrase: wifiPassphrase,
-            owner_lightning_address: ownerLightningAddress,
-          },
+          password,
+          password2,
+          wifi_passphrase: wifiPassphrase,
+          owner_lightning_address: ownerLightningAddress.trim(),
+        },
       ],
     }),
   });
