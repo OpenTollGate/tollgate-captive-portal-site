@@ -66,7 +66,10 @@ JSHN
 cat > "$BIN/tollgate" <<'CLI'
 #!/bin/sh
 printf '%s\n' "$*" >> "$TOLLGATE_CALLS"
-echo '{"stub":"tollgate-cli"}'
+case "$*" in
+  '--json config get') echo '{"stub":"tollgate-cli","success":true,"data":{"owner_lightning_set":true}}' ;;
+  *) echo '{"stub":"tollgate-cli","success":true}' ;;
+esac
 CLI
 chmod +x "$BIN/tollgate"
 
@@ -377,8 +380,8 @@ const key = expr.startsWith('@.') ? expr.slice(2) : expr;
 let raw = '';
 try { raw = fs.readFileSync(0, 'utf8'); } catch { /* no stdin */ }
 try {
-  const val = JSON.parse(raw)[key];
-  if (typeof val === 'string') process.stdout.write(val);
+  const val = key.split('.').reduce((data, part) => data?.[part], JSON.parse(raw));
+  if (typeof val === 'string' || typeof val === 'boolean') process.stdout.write(String(val));
 } catch { /* a real jsonfilter prints nothing and exits non-zero */ }
 JF
 # Absolute path baked in: the plugin runs as a child process with this stub on
@@ -529,7 +532,7 @@ first_run() {
 # inserted as JSON-ready text; a value that needs escaping is written inline by
 # the case that needs it.
 json_body() {
-    printf '{"password":"%s","password2":"%s","wifi_passphrase":"%s"}' "$1" "$2" "$3"
+    printf '{"password":"%s","password2":"%s","wifi_passphrase":"%s","owner_lightning_address":"owner@wallet.example"}' "$1" "$2" "$3"
 }
 
 passwd_ran() { [ -s "$PASSWD_CALLED" ]; }
@@ -539,7 +542,7 @@ echo "== (j) a passwd that did not land must never report success =="
 
 first_run
 PASSWD_FAIL=1
-run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' '')"
+run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' 'stable-network')"
 if printf '%s' "$OUT" | grep -q 's error=password-not-applied' \
         && printf '%s' "$OUT" | grep -q 'b success=0'; then
     ok "(j1) a FAILED passwd is refused (password-not-applied), not reported as success"
@@ -559,7 +562,7 @@ fi
 
 first_run
 PASSWD_NOOP=1
-run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' '')"
+run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' 'stable-network')"
 if printf '%s' "$OUT" | grep -q 's error=password-not-applied' && [ -f "$MARKER" ]; then
     ok "(j4) a passwd that EXITS 0 but changes nothing is refused (the exit code is not the proof)"
 else
@@ -569,7 +572,7 @@ fi
 first_run
 shadow_locked
 PASSWD_FAIL=1
-run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' '')"
+run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' 'stable-network')"
 if printf '%s' "$OUT" | grep -q 's error=password-not-applied' && [ -f "$MARKER" ]; then
     ok "(j5) a LOCKED pre-state plus a failed passwd is refused ('locked' is not an acceptance arm)"
 else
@@ -580,7 +583,7 @@ fi
 # normal first-run, because the pre-state is already `set`. This case is the
 # guard against that trap.
 first_run
-run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' '')"
+run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' 'stable-network')"
 if printf '%s' "$OUT" | grep -q 'b success=1' && [ ! -f "$MARKER" ]; then
     ok "(j6) the NORMAL first-run path (pre-state already 'set') succeeds and drops the marker"
 else
@@ -722,7 +725,7 @@ echo "== (m) control characters, POSIX-safe jsonfilter feeding, skippable passwo
 
 first_run
 run_method admin_credential_setup \
-    '{"password":"line-one\nline-two","password2":"line-one\nline-two","wifi_passphrase":""}'
+    '{"password":"line-one\nline-two","password2":"line-one\nline-two","wifi_passphrase":"stable-network","owner_lightning_address":"owner@wallet.example"}'
 if printf '%s' "$OUT" | grep -q 's error=invalid-password'; then
     ok "(m1) a password containing a newline is REFUSED before passwd"
 else
@@ -742,7 +745,7 @@ fi
 STRICT_SH=$(command -v dash 2>/dev/null) || STRICT_SH=sh
 first_run
 run_method_in "$STRICT_SH" admin_credential_setup \
-    '{"password":"pa\\ss-word-8","password2":"pa\\ss-word-8","wifi_passphrase":""}'
+    '{"password":"pa\\ss-word-8","password2":"pa\\ss-word-8","wifi_passphrase":"stable-network","owner_lightning_address":"owner@wallet.example"}'
 printf '%s\n%s\n' 'pa\ss-word-8' 'pa\ss-word-8' > "$TMP/expected.stdin"
 if cmp -s "$TMP/expected.stdin" "$PASSWD_STDIN"; then
     ok "(m3) a backslash in the password reaches passwd BYTE-EXACT under $(basename "$STRICT_SH")"
@@ -756,7 +759,7 @@ else
 fi
 
 first_run
-run_method admin_credential_setup '{"password":"correct-horse","wifi_passphrase":""}'
+run_method admin_credential_setup '{"password":"correct-horse","wifi_passphrase":"stable-network","owner_lightning_address":"owner@wallet.example"}'
 if printf '%s' "$OUT" | grep -q 'b success=1' && [ ! -f "$MARKER" ]; then
     ok "(m5) omitting password2 is allowed for a direct caller (confirmation is the form's, not a control)"
 else
@@ -793,8 +796,8 @@ echo "== (o) no passphrase requested: the WiFi marker keeps the page asking =="
 # Clearing it would silently accept the package default as the owner's choice.
 first_run
 run_method admin_credential_setup "$(json_body 'correct-horse' 'correct-horse' '')"
-if [ ! -f "$MARKER" ] && [ -f "$WIFI_MARKER" ]; then
-    ok "(o1) the admin marker goes, the WiFi marker STAYS (the forced WiFi choice persists)"
+if [ -f "$MARKER" ] && [ -f "$WIFI_MARKER" ] && ! passwd_ran; then
+    ok "(o1) missing required WiFi refuses before credentials change and keeps BOTH markers"
 else
     bad "(o1) marker state wrong: admin=$( [ -f "$MARKER" ] && echo present || echo gone ) wifi=$( [ -f "$WIFI_MARKER" ] && echo present || echo gone ) (out: $OUT)"
 fi

@@ -17,6 +17,7 @@ import './styles/cobrador-island.css';
 import Layout from './components/layout';
 import LoginPage from './routes/login';
 import PasswordChoicePage from './routes/password';
+import OwnerLightningChoicePage from './routes/owner-lightning';
 
 // apply the build's brand chrome before first paint
 document.title = `${BRAND.name} Admin`;
@@ -102,16 +103,19 @@ function AdminApp() {
   // login screen are both unreachable by ANY route.
   const mustChoosePassword = requiresPasswordChoice(credential);
   const mustChooseWifi = requiresWifiChoice(credential);
+  // Missing/unknown is not proof setup is owed: older backends cannot perform
+  // this operation. Only an explicit false answer forces the owner setup gate.
+  const mustChooseOwnerLightning = credential?.ownerLightningSet === false;
 
   useEffect(() => {
     if (!ready) return;
-    if (mustChoosePassword) return;
+    if (mustChoosePassword || (authed && mustChooseOwnerLightning)) return;
     if (route === 'login' && authed) {
       navigate('dashboard');
     } else if (route !== 'login' && !authed) {
       navigate('login');
     }
-  }, [route, authed, ready, mustChoosePassword]);
+  }, [route, authed, ready, mustChoosePassword, mustChooseOwnerLightning]);
 
   if (!ready) {
     return (
@@ -144,12 +148,19 @@ function AdminApp() {
                   ...current,
                   provisional: false,
                   privateWifiProvisional: false,
+                  ownerLightningSet: true,
                 }
               : current
           )
         }
       />
     );
+  }
+
+  if (authed && mustChooseOwnerLightning) {
+    return <OwnerLightningChoicePage onSaved={() =>
+      setCredential((current) => current ? { ...current, ownerLightningSet: true } : current)
+    } />;
   }
 
   if (route === 'login' || !authed) {

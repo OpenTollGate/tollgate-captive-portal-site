@@ -40,6 +40,7 @@ export default function PasswordChoicePage({
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [wifi, setWifi] = useState('');
+  const [ownerLightning, setOwnerLightning] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState('');
@@ -49,6 +50,10 @@ export default function PasswordChoicePage({
     const problem = validatePasswordChoice(password, confirm);
     if (problem) {
       setError(problem);
+      return;
+    }
+    if (ownerLightning.trim() === '') {
+      setError("Enter the owner's Lightning address before continuing.");
       return;
     }
     if (wifiRequired && wifi.trim().length < MIN_ADMIN_PASSWORD_LENGTH) {
@@ -69,13 +74,14 @@ export default function PasswordChoicePage({
     setError('');
     setBusy(true);
     try {
-      setStep('Setting your admin password (and WiFi) on the router…');
-      // PRE-AUTH, one-shot: sets the root password AND the private-WiFi
-      // passphrase while the install-time markers stand, then drops them.
-      await adminCredentialSetup(password, confirm, wifi);
+      setStep('Saving payout details and setting your router credentials…');
+      // PRE-AUTH, one-shot: saves the owner payout address, sets the root
+      // password and private-WiFi passphrase, then drops the setup markers.
+      await adminCredentialSetup(password, confirm, wifi, ownerLightning);
       setPassword('');
       setConfirm('');
       setWifi('');
+      setOwnerLightning('');
       onChosen();
     } catch (err: any) {
       setStep('');
@@ -200,6 +206,25 @@ export default function PasswordChoicePage({
                 }
                 autocomplete="new-password"
               />
+            </div>
+
+            <div className="input-group">
+              <label className="input-label" htmlFor="owner-lightning-address">
+                Owner Lightning address (required)
+              </label>
+              <input
+                id="owner-lightning-address"
+                type="text"
+                className="input"
+                value={ownerLightning}
+                onInput={(e) => setOwnerLightning((e.target as HTMLInputElement).value)}
+                autocomplete="off"
+                placeholder="you@wallet.example"
+              />
+              <p style={{ fontSize: 'var(--font-size-xsmall)', color: 'var(--text-dim)', margin: 0 }}>
+                This is where your owner revenue share is paid. Until it is saved,
+                all payouts are redirected to the development split.
+              </p>
             </div>
 
             <div className="input-group">

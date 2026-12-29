@@ -81,6 +81,18 @@ private_wifi_provisional() {
     [ -f "$PRIVATE_WIFI_PROVISIONAL_MARKER" ]
 }
 
+# Public fact only: an unsupported backend omits the field instead of lying.
+owner_lightning_set() {
+    local status value
+    status=$(tollgate --json config get 2>/dev/null) || return 2
+    value=$(printf '%s' "$status" | jsonfilter -e '@.data.owner_lightning_set' 2>/dev/null)
+    case "$value" in
+        true|1) return 0 ;;
+        false|0) return 1 ;;
+        *) return 2 ;;
+    esac
+}
+
 # credential_usable: true when root's hash is `set` (only the real password
 # matches) or `locked` ('!'/'*'): crypt() can never return a lock sentinel, so
 # nobody can authenticate with a password either. `empty` (ANY password
@@ -157,11 +169,12 @@ case "$1" in
   list)
     echo '{
       "auth_status":{},
-      "admin_credential_setup":{"password":"string","password2":"string","wifi_passphrase":"string"},
+      "admin_credential_setup":{"password":"string","password2":"string","wifi_passphrase":"string","owner_lightning_address":"string"},
       "admin_credential_claim":{},
       "config_schema":{},
       "config_get":{},
       "config_set":{"key":"string","value":"string"},
+      "config_set_owner_lightning":{"owner_lightning_address":"string"},
       "config_save":{"json":"string"},
       "config_save_identities":{"json":"string"},
       "wallet_balance":{},
@@ -216,6 +229,11 @@ case "$1" in
         else
             json_add_boolean "private_wifi_provisional" 0
         fi
+        if owner_lightning_set; then
+            json_add_boolean "owner_lightning_set" 1
+        else
+            [ "$?" -eq 1 ] && json_add_boolean "owner_lightning_set" 0
+        fi
         json_dump
         exit 0
     fi
@@ -253,6 +271,7 @@ case "$1" in
         PW=$(printf '%s' "$INPUT" | jsonfilter -e '@.password' 2>/dev/null)
         PW2=$(printf '%s' "$INPUT" | jsonfilter -e '@.password2' 2>/dev/null)
         WIFI=$(printf '%s' "$INPUT" | jsonfilter -e '@.wifi_passphrase' 2>/dev/null)
+        OWNER_LIGHTNING=$(printf '%s' "$INPUT" | jsonfilter -e '@.owner_lightning_address' 2>/dev/null)
         # Control characters are refused, not stripped: `passwd` is fed the
         # password twice on separate lines (`printf '%s\n%s\n'`), so a newline
         # inside it makes the two confirm reads mismatch and the change never
@@ -313,6 +332,33 @@ case "$1" in
                     ;;
             esac
         fi
+        if private_wifi_provisional && [ -z "$WIFI" ]; then
+            json_init
+            json_add_boolean "success" 0
+            json_add_string "error" "invalid-wifi-passphrase"
+            json_add_string "message" "Choose a management WiFi password before completing setup"
+            json_dump
+            exit 0
+        fi
+        if [ -z "$OWNER_LIGHTNING" ]; then
+            json_init
+            json_add_boolean "success" 0
+            json_add_string "error" "missing-owner-lightning"
+            json_add_string "message" "Enter the owner's Lightning address before completing setup"
+            json_dump
+            exit 0
+        fi
+        OWNER_RESULT=$(tollgate --json config set-owner-lightning "$OWNER_LIGHTNING" 2>/dev/null)
+        OWNER_RC=$?
+        OWNER_SUCCESS=$(printf '%s' "$OWNER_RESULT" | jsonfilter -e '@.success' 2>/dev/null)
+        if [ "$OWNER_RC" -ne 0 ] || [ "$OWNER_SUCCESS" != "true" ] || ! owner_lightning_set; then
+            json_init
+            json_add_boolean "success" 0
+            json_add_string "error" "owner-lightning-not-saved"
+            json_add_string "message" "The router could not save the owner's Lightning address; no credentials were changed"
+            json_dump
+            exit 0
+        fi
         # The hash STRING before the write, so "did it land?" is a comparison and
         # not a guess. Reading the STATE instead is vacuous: on the normal
         # first-run path the pre-state is already `set` (the generated
@@ -322,8 +368,9 @@ case "$1" in
         # account, and a single `passwd` cannot set-then-lock.
         PRE_HASH=$(root_hash_string)
         printf '%s\n%s\n' "$PW" "$PW" | passwd root >/dev/null 2>&1
+        PASSWD_RC=$?
         POST_HASH=$(root_hash_string)
-        if [ -z "$POST_HASH" ] || [ "$POST_HASH" = "$PRE_HASH" ] \
+        if [ "$PASSWD_RC" -ne 0 ] || [ -z "$POST_HASH" ] || [ "$POST_HASH" = "$PRE_HASH" ] \
                 || [ "$(root_hash_state)" != "set" ]; then
             json_init
             json_add_boolean "success" 0
@@ -430,6 +477,18 @@ case "$1" in
           exit 0
         fi
         tollgate --json config set "$KEY" "$VAL" 2>/dev/null
+        ;;
+      config_set_owner_lightning)
+        INPUT=$(cat)
+        OWNER_LIGHTNING=$(printf '%s' "$INPUT" | jsonfilter -e '@.owner_lightning_address' 2>/dev/null)
+        if [ -z "$OWNER_LIGHTNING" ]; then
+          json_init
+          json_add_boolean "success" 0
+          json_add_string "error" "owner_lightning_address is required"
+          json_dump
+          exit 0
+        fi
+        tollgate --json config set-owner-lightning "$OWNER_LIGHTNING" 2>/dev/null
         ;;
       config_save)
         INPUT=$(cat)
