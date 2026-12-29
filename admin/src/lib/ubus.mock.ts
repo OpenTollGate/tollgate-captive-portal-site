@@ -493,6 +493,10 @@ export function mockUbusCall(
       if (!String(_params?.owner_lightning_address ?? '').trim()) {
         return { success: false, error: 'owner_lightning_address is required' };
       }
+      const mode = new URLSearchParams(window.location.search).get('mockOwnerSave');
+      if (mode === 'refuse') return { success: false, error: 'owner payout save refused' };
+      if (mode === 'empty') return {};
+      if (mode !== 'stale') window.sessionStorage.setItem('tg.mock.owner_saved', '1');
       return { success: true, message: 'Owner Lightning address saved' };
     },
     'tollgate.config_set': () => {
@@ -651,7 +655,7 @@ export function mockCredentialStatus(): {
   username: string;
   provisional: boolean;
   private_wifi_provisional: boolean;
-  owner_lightning_set: boolean;
+  owner_lightning_set?: boolean;
 } {
   let state = 'set';
   if (typeof window !== 'undefined' && window.location) {
@@ -670,8 +674,10 @@ export function mockCredentialStatus(): {
     provisional: mockProvisionalConfigured() && !provisionalAlreadyClaimed(),
     private_wifi_provisional:
       mockWifiProvisionalConfigured() && !provisionalAlreadyClaimed(),
-    owner_lightning_set: !(typeof window !== 'undefined' && window.location &&
-      new URLSearchParams(window.location.search).get('mockOwnerLightningUnset') === '1'),
+    ...(new URLSearchParams(window.location.search).get('mockOwnerStatus') === 'missing' ? {} : {
+      owner_lightning_set: window.sessionStorage.getItem('tg.mock.owner_saved') === '1' ||
+        new URLSearchParams(window.location.search).get('mockOwnerLightningUnset') !== '1',
+    }),
   };
 }
 

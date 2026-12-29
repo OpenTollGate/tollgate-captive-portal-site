@@ -57,7 +57,7 @@ export interface CredentialStatus {
   // a WiFi passphrase choice too (lib/provisional.ts).
   privateWifiProvisional: boolean;
   // Public setup fact only; no owner Lightning address is ever returned.
-  ownerLightningSet: boolean;
+  ownerLightningSet: boolean | null;
 }
 
 function parseCredentialStatus(data: any): CredentialStatus {
@@ -77,7 +77,8 @@ function parseCredentialStatus(data: any): CredentialStatus {
       data?.private_wifi_provisional === true ||
       data?.private_wifi_provisional === 1,
     ownerLightningSet:
-      data?.owner_lightning_set === true || data?.owner_lightning_set === 1,
+      data?.owner_lightning_set === true || data?.owner_lightning_set === 1 ? true :
+      data?.owner_lightning_set === false || data?.owner_lightning_set === 0 ? false : null,
   };
 }
 
@@ -96,7 +97,7 @@ function unknownCredentialStatus(): CredentialStatus {
     username: 'root',
     provisional: false,
     privateWifiProvisional: false,
-    ownerLightningSet: false,
+    ownerLightningSet: null,
   };
 }
 
@@ -370,6 +371,7 @@ export async function adminCredentialSetup(
     // `admin_credential_claim` (which honours ?mockClaimFail=1 and clears the
     // provisional fact) — so the fail-closed and success paths are exercisable
     // without a router.
+    await saveOwnerLightning(ownerLightningAddress);
     await setRootPassword(password);
     await claimAdminCredential();
     return;
@@ -401,10 +403,27 @@ export async function adminCredentialSetup(
     throw new Error(`ubus error ${json.result[0]}`);
   }
   const data = json.result[1];
-  if (data?.success === false) {
+  if (data?.success !== true || data?.provisional !== false) {
     throw new Error(
-      String(data?.message || data?.error || 'the router refused the first-run setup')
+      String(data?.message || data?.error || 'the router did not confirm the first-run setup')
     );
+  }
+  const status = await fetchCredentialStatus();
+  if (status.provisional || status.privateWifiProvisional || status.ownerLightningSet !== true) {
+    throw new Error('The router has not confirmed that owner and credential setup is complete. Refresh and retry.');
+  }
+}
+
+export async function saveOwnerLightning(address: string): Promise<void> {
+  const data = await ubusCall('tollgate', 'config_set_owner_lightning', {
+    owner_lightning_address: address.trim(),
+  });
+  if (data?.success !== true) {
+    throw new Error(String(data?.message || data?.error || 'The router did not confirm the owner payout address was saved.'));
+  }
+  const status = await fetchCredentialStatus();
+  if (status.ownerLightningSet !== true) {
+    throw new Error('The router has not confirmed the owner payout address. Refresh and retry.');
   }
 }
 

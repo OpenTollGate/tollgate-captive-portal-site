@@ -103,9 +103,9 @@ function AdminApp() {
   // login screen are both unreachable by ANY route.
   const mustChoosePassword = requiresPasswordChoice(credential);
   const mustChooseWifi = requiresWifiChoice(credential);
-  // Older backends may not report this field. Treat a missing/false answer as
-  // setup still owed; payout routing stays safely on the dev split meanwhile.
-  const mustChooseOwnerLightning = credential?.ownerLightningSet !== true;
+  // Missing/unknown is not proof setup is owed: older backends cannot perform
+  // this operation. Only an explicit false answer forces the owner setup gate.
+  const mustChooseOwnerLightning = credential?.ownerLightningSet === false;
 
   useEffect(() => {
     if (!ready) return;
@@ -115,7 +115,7 @@ function AdminApp() {
     } else if (route !== 'login' && !authed) {
       navigate('login');
     }
-  }, [route, authed, ready, mustChoosePassword]);
+  }, [route, authed, ready, mustChoosePassword, mustChooseOwnerLightning]);
 
   if (!ready) {
     return (
@@ -148,6 +148,7 @@ function AdminApp() {
                   ...current,
                   provisional: false,
                   privateWifiProvisional: false,
+                  ownerLightningSet: true,
                 }
               : current
           )

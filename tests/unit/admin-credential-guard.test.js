@@ -65,6 +65,7 @@ describe('credential state probe (pre-auth)', () => {
     expect(status).toEqual({
       state: 'set',
       passwordSet: true,
+      ownerLightningSet: null,
       username: 'root',
       provisional: false,
       privateWifiProvisional: false,
@@ -161,6 +162,7 @@ describe('credential state probe (pre-auth)', () => {
     // marker states (generated credentials the owner must replace); they are
     // facts about the credential, still never values.
     expect(Object.keys(status).sort()).toEqual([
+      'ownerLightningSet',
       'passwordSet',
       'privateWifiProvisional',
       'provisional',

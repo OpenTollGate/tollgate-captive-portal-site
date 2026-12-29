@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { ubusCall } from '../lib/ubus';
+import { saveOwnerLightning } from '../lib/ubus';
 import BrandLogo from '../components/brand-logo';
 import ParticleBg from '../components/particle-bg';
 
@@ -21,9 +21,7 @@ export default function OwnerLightningChoicePage({ onSaved }: { onSaved: () => v
     setError('');
     setBusy(true);
     try {
-      await ubusCall('tollgate', 'config_set_owner_lightning', {
-        owner_lightning_address: address.trim(),
-      });
+      await saveOwnerLightning(address);
       onSaved();
     } catch (err: any) {
       setError(err?.message || 'The router could not save the owner payout address.');

@@ -73,6 +73,7 @@ test.describe('admin board: forced password choice at first login', () => {
 
     await page.locator('#new-password').fill(chosen);
     await page.locator('#confirm-password').fill(chosen);
+    await page.locator('#owner-lightning-address').fill('owner@wallet.example');
     await page.locator('#provisional-password-choice button[type="submit"]').click();
 
     // The board opens.
@@ -111,6 +112,7 @@ test.describe('admin board: forced password choice at first login', () => {
     const chosen = 'a-good-enough-one';
     await page.locator('#new-password').fill(chosen);
     await page.locator('#confirm-password').fill(chosen);
+    await page.locator('#owner-lightning-address').fill('owner@wallet.example');
     await page.locator('#provisional-password-choice button[type="submit"]').click();
 
     await expect(page.locator('#provisional-error')).toBeVisible({ timeout: 30000 });
@@ -142,6 +144,7 @@ test.describe('admin board: forced password choice at first login', () => {
     const chosen = 'a-good-enough-one';
     await page.locator('#new-password').fill(chosen);
     await page.locator('#confirm-password').fill(chosen);
+    await page.locator('#owner-lightning-address').fill('owner@wallet.example');
     // Submitting with NO WiFi passphrase is refused before any round trip.
     await page.locator('#provisional-password-choice button[type="submit"]').click();
     await expect(page.locator('#provisional-error')).toContainText(/WiFi/i);
